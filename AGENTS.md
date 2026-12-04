@@ -1,0 +1,18 @@
+# Astro Blaster - AGENTS.md
+
+Repo-specific contract for **Astro Blaster**. Workspace rules in [../AGENTS.md](../AGENTS.md) and [../common_ui/STANDARDS.md](../common_ui/STANDARDS.md) also apply.
+
+## Identity
+- **Package ID:** `com.happypuppy.astroblaster`
+- **Stack:** libGDX `1.14.2` (Kotlin, JVM `17` target, Gradle `9.9.2`, AGP `9.5.2`); `minSdk = 26`, `compileSdk = 36`, `targetSdk = 36`; `sensorLandscape` (`ExtendViewport(960f, 540f)`, Y-up); zero `INTERNET` permission.
+
+## Architecture & Invariants
+- Every file under `app/src/main/java/com/happypuppy/astroblaster/sim/` and `ui/StartupSplashController.kt` MUST have zero `android.*` or `com.badlogic.gdx.*` imports so `./gradlew :app:testDebugUnitTest` executes deterministically on the JVM.
+- Always call `GameUiPrimitives.enableAlphaBlend()` after `SpriteBatch.end()` before drawing translucent `ShapeRenderer` geometry.
+- Flush/end active `SpriteBatch` or `ShapeRenderer` batches before `ScissorStack.pushScissors()` / `ScissorStack.popScissors()`.
+- Keep `render()` allocation-free and dispose all GPU/audio resources in `ApplicationAdapter.dispose()`.
+- Preserve core gameplay & UX invariants: toroidal `960 x 484` playfield, `SUPER BLASTER` vs `CLASSIC 1979` modes with separate persisted high scores, adaptive 2-tone Heartbeat tempo ramp, `BASALT`/`CRYO`/`FERRITE` asteroids & splits, Energy Shield / Hyperspace / Nova, Raiders & 4 Sector Bosses, 18s Warp Tunnel, Option A dark-first UI (`#0B1020`), and clean auto-pause + loop silencing on `onPause()`.
+
+## Build & Verify
+- Run Gradle with `JAVA_HOME="/Applications/Android Studio.app/Contents/jbr/Contents/Home"`.
+- Target `-s emulator-5564` (`Pixel_10`) for emulator smoke tests; never run bare `adb` or touch physical devices.
