@@ -31,6 +31,7 @@ import com.happypuppy.meteorblitz.ui.UiActionListener
 
 class MeteorBlitzGdxGame(
     private val buildInfo: AppBuildInfo = AppBuildInfo(),
+    private val onOpenRateApp: () -> Unit = {},
     private val onFirstFrameRendered: () -> Unit = {},
 ) : ApplicationAdapter(), UiActionListener {
 
@@ -278,6 +279,10 @@ class MeteorBlitzGdxGame(
         inputController.clearAllPointers()
         engine.sim.returnToMenu()
         engine.refreshHudSnapshot()
+    }
+
+    override fun onRateApp() {
+        onOpenRateApp()
     }
 
     override fun onToggleSound() {

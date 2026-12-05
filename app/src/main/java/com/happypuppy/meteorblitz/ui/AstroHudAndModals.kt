@@ -46,6 +46,7 @@ interface UiActionListener {
     fun onToggleAutoFire()
     fun onToggleReducedMotion()
     fun onConfirmResetScores()
+    fun onRateApp() {}
 }
 
 class AstroHudAndModals(
@@ -74,6 +75,7 @@ class AstroHudAndModals(
     private var setReducedMotionHit = HitRect()
     private var setResetScoresHit = HitRect()
     private var setAboutHit = HitRect()
+    private var aboutRateHit = HitRect()
     private var setCloseHit = HitRect()
     private var confirmCancelHit = HitRect()
     private var confirmDoResetHit = HitRect()
@@ -97,9 +99,21 @@ class AstroHudAndModals(
             return true
         }
 
-        if (subScreen == OverlaySubScreen.HOW_TO_PLAY || subScreen == OverlaySubScreen.ABOUT) {
+        if (subScreen == OverlaySubScreen.HOW_TO_PLAY) {
             if (setCloseHit.contains(wx, wy)) {
-                subScreen = if (subScreen == OverlaySubScreen.ABOUT) OverlaySubScreen.SETTINGS else OverlaySubScreen.NONE
+                subScreen = OverlaySubScreen.NONE
+                return true
+            }
+            return true
+        }
+
+        if (subScreen == OverlaySubScreen.ABOUT) {
+            if (aboutRateHit.contains(wx, wy)) {
+                listener.onRateApp()
+                return true
+            }
+            if (setCloseHit.contains(wx, wy)) {
+                subScreen = OverlaySubScreen.SETTINGS
                 return true
             }
             return true
@@ -700,11 +714,13 @@ class AstroHudAndModals(
         val cardW = 480f
         val cardH = 356f
         val card = HitRect(centerX - cardW * 0.5f, centerY - cardH * 0.5f - 18f, cardW, cardH)
-        setCloseHit = HitRect(centerX - 100f, card.y + 22f, 200f, 48f)
+        aboutRateHit = HitRect(card.x + 24f, card.y + 22f, 210f, 48f)
+        setCloseHit = HitRect(card.x + 24f + 210f + 12f, card.y + 22f, 210f, 48f)
 
         GameUiPrimitives.drawModalBackdropAndCard(shapes, leftX, bottomY, worldW, worldH, card, GameUiPalette.ACCENT_PRIMARY)
         GameUiPrimitives.enableAlphaBlend()
         shapes.begin(ShapeRenderer.ShapeType.Filled)
+        GameUiPrimitives.drawButtonFilled(shapes, aboutRateHit, GameUiPalette.SURFACE_ELEVATED, GameUiPalette.ACCENT_WARN, 12f)
         GameUiPrimitives.drawButtonFilled(shapes, setCloseHit, GameUiPalette.ACCENT_PRIMARY, null, 12f)
         shapes.end()
 
@@ -716,6 +732,7 @@ class AstroHudAndModals(
         GameUiPrimitives.drawCenteredText(batch, font, layout, "v${buildInfo.versionName} (${buildInfo.versionCode})  -  HappyPuppyApps", centerX, card.y + 170f, 0.54f, GameUiPalette.ACCENT_PRIMARY)
         GameUiPrimitives.drawCenteredText(batch, font, layout, "OFFLINE-FIRST  -  NO DATA COLLECTED", centerX, card.y + 136f, 0.52f, GameUiPalette.ACCENT_SUCCESS)
         GameUiPrimitives.drawCenteredText(batch, font, layout, "MIT LICENSE  -  16-BIT ARCADE TRIBUTE", centerX, card.y + 104f, 0.48f, GameUiPalette.TEXT_SECONDARY)
+        GameUiPrimitives.drawCenteredText(batch, font, layout, "RATE ON PLAY", aboutRateHit.x + aboutRateHit.w * 0.5f, aboutRateHit.y + aboutRateHit.h * 0.5f, 0.66f, GameUiPalette.ACCENT_WARN)
         GameUiPrimitives.drawCenteredText(batch, font, layout, "CLOSE", setCloseHit.x + setCloseHit.w * 0.5f, setCloseHit.y + setCloseHit.h * 0.5f, 0.76f, GameUiPalette.BG_CANVAS)
         batch.end()
     }
