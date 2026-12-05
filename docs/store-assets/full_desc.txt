@@ -1,0 +1,22 @@
+Meteor Blitz brings classic 1979 vector-era space combat and 16-bit Amiga arcade action together in a fast, zero-G toroidal arena shooter built for Android.
+
+Coast across seamless wrap-around starfields, shatter elemental asteroid fields, deflect incoming threats with your energy shield, and survive escalating waves of saucers, mine layers, and multi-phase sector bosses.
+
+TWO DISTINCT ARCADE MODES
+- Super Blitz: Battle through 4 cosmic sectors (Kepler Belt, Glacier Rift, Forge Nebula, and Singularity Rim) across 4 waves each, with endless Veteran Loop scaling, 3 elemental rock types (Basalt, Cryo, Ferrite), upgradable weapons, Overdrive, rechargeable Energy Shield, Nova EMP bombs, 1x to 8x score combos, and 18-second Warp Tunnel bonus runs.
+- Classic 1979: Pure retro rules with near-frictionless vacuum drift, a strict 4-shot active bullet cap, Basalt-only asteroids, panic Hyperspace jumps, Large and Small Saucers, extra ships every 10,000 points, and its own separate high score.
+
+TACTICAL COMBAT & BOSSES
+- Elemental Asteroids: Crack balanced Basalt boulders, fast Cryo crystals that drop gems and shield energy, and armored Ferrite rocks that yield weapon upgrades.
+- Hunter Clusters & Mine Layers: Outmaneuver splitting drone swarms, magnetic space mines, and precision saucers.
+- Four Sector Bosses: Confront the Ironclad Harvester, Cryo Prism Core, Dreadnought Saucer, and Apex Gravity Well, then blast through crystal-lined Warp Tunnels for bonus Nova charges.
+
+AUDIO, CONTROLS & ACCESSIBILITY
+- Three Audio Modes: Switch between 16-Bit Amiga synth tracks, accelerating Arcade Heartbeat tones, or Music Off, paired with 24 crisp synthesized sound effects.
+- Flexible Controls: Choose Twin-Thrust stick or Classic Arcade Pads, toggle optional Auto-Fire, or play with a hardware keyboard.
+- Comfort First: Independent Sound FX, Haptics, and Reduced Motion toggles, plus automatic pause when switching apps.
+
+100% OFFLINE & AD-FREE
+Zero ads, zero accounts, zero tracking, and zero internet permission required. Your high scores and preferences stay privately on your device.
+
+Source code & feedback: https://github.com/guyguy2/MeteorBlitz

@@ -1,0 +1,5 @@
+Initial 1.0.0 release of Meteor Blitz:
+- Two modes: Super Blitz (4 cosmic sectors, bosses, Warp Tunnels, Shield, Nova EMP) and Classic 1979 (vacuum drift, 4-shot cap, Hyperspace)
+- 16-bit pixel art, 24 synthesized SFX, and 16-Bit Amiga or Arcade Heartbeat audio modes
+- Twin-Thrust or Classic Pads controls, Auto-Fire, haptics, and Reduced Motion
+- 100% offline, zero ads, and zero tracking
