@@ -14,5 +14,5 @@ dependencyResolutionManagement {
     }
 }
 
-rootProject.name = "AstroBlaster"
+rootProject.name = "MeteorBlitz"
 include(":app")

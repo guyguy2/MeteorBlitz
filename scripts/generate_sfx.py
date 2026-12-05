@@ -1,6 +1,6 @@
 #!/usr/bin/env python3
 """
-Deterministic 22050 Hz 16-bit mono PCM WAV synthesizer for Astro Blaster.
+Deterministic 22050 Hz 16-bit mono PCM WAV synthesizer for Meteor Blitz.
 - 24 SFX in app/src/main/assets/sfx/ peak-normalized to -0.7 dB.
 - 4 BGM tracks in app/src/main/assets/music/ peak-normalized to -6.0 dB.
 """

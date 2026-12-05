@@ -17,11 +17,11 @@ fun signingValue(env: String, prop: String): String? =
         ?: keystoreProps.getProperty(prop)?.takeIf { it.isNotBlank() }
 
 android {
-    namespace = "com.happypuppy.astroblaster"
+    namespace = "com.happypuppy.meteorblitz"
     compileSdk = 36
 
     defaultConfig {
-        applicationId = "com.happypuppy.astroblaster"
+        applicationId = "com.happypuppy.meteorblitz"
         minSdk = 26
         targetSdk = 36
         versionCode = (project.findProperty("versionCode") as String?)?.toInt()

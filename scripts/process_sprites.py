@@ -1,7 +1,7 @@
 #!/usr/bin/env python3
 """
 Automated alpha-cut, enclosed magenta interior cutout, 2px edge despill,
-tight-crop/resize, and dark checkerboard contact-sheet QA for Astro Blaster.
+tight-crop/resize, and dark checkerboard contact-sheet QA for Meteor Blitz.
 """
 
 from __future__ import annotations

@@ -1,6 +1,6 @@
 <?xml version="1.0" encoding="utf-8"?>
 <resources>
-    <style name="AstroBlasterTheme.Base" parent="@android:style/Theme.NoTitleBar">
+    <style name="MeteorBlitzTheme.Base" parent="@android:style/Theme.NoTitleBar">
         <item name="android:windowBackground">@color/astro_bg</item>
         <item name="android:colorBackground">@color/astro_bg</item>
         <item name="android:statusBarColor">@android:color/transparent</item>
@@ -8,13 +8,13 @@
         <item name="android:windowLightStatusBar">false</item>
     </style>
 
-    <style name="AstroBlasterTheme" parent="AstroBlasterTheme.Base" />
+    <style name="MeteorBlitzTheme" parent="MeteorBlitzTheme.Base" />
 
     <!-- Android 12+ system splash theme (Jetpack core-splashscreen). -->
-    <style name="AstroBlasterTheme.Starting" parent="Theme.SplashScreen">
+    <style name="MeteorBlitzTheme.Starting" parent="Theme.SplashScreen">
         <item name="windowSplashScreenBackground">@color/astro_bg</item>
         <item name="windowSplashScreenAnimatedIcon">@drawable/ic_splash</item>
         <item name="windowSplashScreenIconBackgroundColor">@color/splash_icon_background</item>
-        <item name="postSplashScreenTheme">@style/AstroBlasterTheme</item>
+        <item name="postSplashScreenTheme">@style/MeteorBlitzTheme</item>
     </style>
 </resources>

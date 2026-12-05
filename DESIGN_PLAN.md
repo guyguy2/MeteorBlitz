@@ -1,4 +1,4 @@
-# Astro Blaster - 16-Bit Asteroids, Blasteroids & Super Stardust Spiritual Successor Design & Implementation Plan
+# Meteor Blitz - 16-Bit Asteroids, Blasteroids & Super Stardust Spiritual Successor Design & Implementation Plan
 
 ## 1. Asteroids Research Summary (1979 Arcade, Amiga & PC Heritage)
 
@@ -22,10 +22,10 @@ Released by Atari in November 1979 and designed by Lyle Rains and Ed Logg, *Aste
 - ***Comet Busters!* (1996, Hackersoft):** A beloved PC shareware upgrade blending a rechargeable shield bar and hyperspace jump with varied alien raiders, collectible crystals, and boss stages.
 - ***Geometry Wars* & *Nova Drift*:** Proved that modern combo multipliers, tight forgiving hitboxes, crisp hitstop/trauma screen shake, and intuitive directional-thrust controls make classic zero-G momentum shine on modern displays without sacrificing arcade purity.
 
-### 1.4 How Astro Blaster Honors All Three Eras
-**Astro Blaster** unifies 1979 Atari arcade tension, 16-bit Amiga *Super Stardust* spectacle, and modern PC arena responsiveness in one cohesive libGDX package:
+### 1.4 How Meteor Blitz Honors All Three Eras
+**Meteor Blitz** unifies 1979 Atari arcade tension, 16-bit Amiga *Super Stardust* spectacle, and modern PC arena responsiveness in one cohesive libGDX package:
 1. **Two Selectable Modes on the Title Screen:**
-   - **`SUPER BLASTER` (Recommended Default):** Full 16-bit spiritual successor with 3 elemental asteroid materials (`Basalt`, `Cryo`, `Ferrite`), 4 upgradable weapon tiers, rechargeable Energy Shield, Nova Smart Bomb, up to `8x` Combo Multiplier, `Hunter Clusters`, `Mine Layers`, 4 multi-phase Sector Bosses, and 2D Warp Tunnel bonus stages.
+   - **`SUPER BLITZ` (Recommended Default):** Full 16-bit spiritual successor with 3 elemental asteroid materials (`Basalt`, `Cryo`, `Ferrite`), 4 upgradable weapon tiers, rechargeable Energy Shield, Nova Smart Bomb, up to `8x` Combo Multiplier, `Hunter Clusters`, `Mine Layers`, 4 multi-phase Sector Bosses, and 2D Warp Tunnel bonus stages.
    - **`CLASSIC 1979`:** Purist Atari ruleset rendered in crisp 16-bit art - single pulse cannon with strict `4`-shot cap, frictionless counter-thrust vacuum drag, Hyperspace panic jump (with `8%` re-entry overload risk), Large/Small Saucers, extra life every `10,000` points, and its own separate Classic High Score.
 2. **Three Audio Modes in Settings:**
    - **`16-Bit Amiga` (Default):** Full synth/tracker music across Title, Sector, Boss, and Warp states plus late-wave adaptive Heartbeat accent and punchy SFX.
@@ -36,16 +36,16 @@ Released by Atari in November 1979 and designed by Lyle Rains and Ed Logg, *Aste
 
 ## 2. Project Identity, Recommended Decisions & Toolchain
 
-- **Title:** Astro Blaster
-- **Repository Directory:** `/Users/guy/dev/android/games/astro-blaster/`
-- **Package ID:** `com.happypuppy.astroblaster`
+- **Title:** Meteor Blitz
+- **Repository Directory:** `/Users/guy/dev/android/games/meteor-blitz/`
+- **Package ID:** `com.happypuppy.meteorblitz`
 - **Engine & Language:** libGDX `1.14.2` (Kotlin, JVM `17` target)
 - **Recommended Design & UX Decisions:**
-  1. **Play-Safe Original IP Naming:** Uses `Astro Blaster`, `Valkyrie-X` Interceptor, `Basalt` / `Cryo` / `Ferrite` Asteroids, `Scout Saucer`, `Ace Saucer`, `Hunter Cluster`, `Mine Layer`, and 4 original Sector Bosses (`Ironclad Harvester`, `Cryo Prism Core`, `Dreadnought Saucer`, `Apex Gravity Well`) with zero third-party trademarks.
+  1. **Play-Safe Original IP Naming:** Uses `Meteor Blitz`, `Valkyrie-X` Interceptor, `Basalt` / `Cryo` / `Ferrite` Asteroids, `Scout Saucer`, `Ace Saucer`, `Hunter Cluster`, `Mine Layer`, and 4 original Sector Bosses (`Ironclad Harvester`, `Cryo Prism Core`, `Dreadnought Saucer`, `Apex Gravity Well`) with zero third-party trademarks.
   2. **Landscape Toroidal Arena (`sensorLandscape`, `960 x 540` Y-up):** `ExtendViewport(960f, 540f)` maps a canonical deterministic toroidal playfield **`960 x 484`** (`x in [0..960]`, `y in [0..484]`) beneath a `56`-unit Top HUD Bar (`y = 484..540`). Full-bleed cover-aspect space backdrops fill ultra-wide `20:9` screens (`Pixel_10`) with zero black pillarboxes; extra side wings outside `[0..960]` give thumb controls breathing room, while subtle corner/edge wrap ticks and **ghost-wrap rendering** cleanly display entities straddling wrap seams.
   3. **Dual Control Schemes:** Defaults to **`TWIN-THRUST STICK`** (left virtual joystick rotates ship toward stick angle and applies proportional Newtonian thrust with authentic drift; right `FIRE`, `SHIELD` / `HYPER`, and `NOVA` buttons, plus optional `Auto-Fire` toggle in Settings) with a one-tap **`CLASSIC BUTTONS`** layout (`ROT L` / `ROT R` + `THRUST` + `FIRE` + `SHIELD`/`HYPER` + `NOVA`) and full hardware keyboard bindings.
   4. **16-Bit Amiga/SNES Pixel Art & Normalized Audio:** Custom sprites generated on `#FF00FF` magenta and alpha-cut via `scripts/process_sprites.py`, paired with 24 peak-normalized SFX (`-0.7 dB`) and 4 music tracks (`-6.0 dB`) synthesized via `scripts/generate_sfx.py`.
-  5. **Modes & Persistence:** `SUPER BLASTER` (default) and `CLASSIC 1979` selectable on the Title card with separate persisted high scores.
+  5. **Modes & Persistence:** `SUPER BLITZ` (default) and `CLASSIC 1979` selectable on the Title card with separate persisted high scores.
 - **Build & Google Play Compliance:**
   - Gradle `9.9.2`, Android Gradle Plugin `9.5.2` (built-in Kotlin; do not apply `org.jetbrains.kotlin.android`), `gradle/gradle-daemon-jvm.properties` pinned to JDK `21`, test tasks configured with Java 21 toolchain.
   - `minSdk = 26`, `compileSdk = 36`, `targetSdk = 36` (enforced via `androidComponents` release variant policy gate).
@@ -56,7 +56,7 @@ Released by Atari in November 1979 and designed by Lyle Rains and Ed Logg, *Aste
   - Dependencies: `androidx.core:core-splashscreen:1.2.0`, `com.badlogicgames.gdx:gdx:1.14.2`, `com.badlogicgames.gdx:gdx-backend-android:1.14.2`, `junit:junit:4.13.2`.
   - Workspace compliance: MIT `LICENSE` (`Copyright (c) 2026 guyguy2`), `AGENTS.md` + `CLAUDE.md -> AGENTS.md` symlink, and shared skills synced via:
     ```bash
-    bash /Users/guy/dev/android/android-hub/scripts/sync-skills.sh --repo /Users/guy/dev/android/games/astro-blaster
+    bash /Users/guy/dev/android/android-hub/scripts/sync-skills.sh --repo /Users/guy/dev/android/games/meteor-blitz
     ```
 - **Reference Templates:**
   - `/Users/guy/dev/android/games/meadow-minesweeper/` (Gradle `9.9.2` / AGP `9.5.2` / JDK 21 `gradle-daemon-jvm.properties`, splash wiring, Option A UI)
@@ -69,7 +69,7 @@ Released by Atari in November 1979 and designed by Lyle Rains and Ed Logg, *Aste
 
 ## 3. Gameplay Mechanics & Pure-Kotlin Simulation (`sim/`)
 
-All simulation rules, toroidal geometry, ship physics, fragmentation, enemy AI, boss phases, warp tunnels, and save codecs live in 100% pure Kotlin under `app/src/main/java/com/happypuppy/astroblaster/sim/` with zero `android.*` or `com.badlogic.gdx.*` imports so `./gradlew :app:testDebugUnitTest` executes deterministically on the JVM in under a second.
+All simulation rules, toroidal geometry, ship physics, fragmentation, enemy AI, boss phases, warp tunnels, and save codecs live in 100% pure Kotlin under `app/src/main/java/com/happypuppy/meteorblitz/sim/` with zero `android.*` or `com.badlogic.gdx.*` imports so `./gradlew :app:testDebugUnitTest` executes deterministically on the JVM in under a second.
 
 ### 3.1 Fixed-Timestep Engine & Toroidal Math (`AstroEngine.kt`, `ToroidalMath.kt`)
 - **Fixed Step:** `STEP = 1f / 60f` (`60 Hz`), raw `dt` clamped to `<= 0.05f`, maximum `4` substeps per render frame.
@@ -80,7 +80,7 @@ All simulation rules, toroidal geometry, ship physics, fragmentation, enemy AI, 
 ### 3.2 Ship Newtonian Physics, Safe Respawn & Adaptive Heartbeat (`ShipPhysics.kt`)
 - **Orientation & Kinematics:** Facing angle `0 deg = +X` (right). Turn rate `245 deg/s`, thrust acceleration `340 u/s^2`, speed cap `310 u/s`.
 - **Frame-Rate-Independent Inertial Drag:**
-  - `SUPER BLASTER`: `vel *= pow(0.86f, dt)` - responsive zero-G drift that retains satisfying momentum curves without uncontrollable ice-skating.
+  - `SUPER BLITZ`: `vel *= pow(0.86f, dt)` - responsive zero-G drift that retains satisfying momentum curves without uncontrollable ice-skating.
   - `CLASSIC 1979`: `vel *= pow(0.992f, dt)` - near-frictionless Atari vacuum where counter-thrusting is essential to arrest velocity.
 - **Forgiving Hitbox:** Core collision radius `11 u` inside a `~34 u` visual hull so close grazes feel heroic rather than unfair.
 - **Safe Center Respawn (`480, 242`):** After a `1.1 s` destruction pause, the respawn controller scans a `96 u` radius around center for asteroids, saucers, mines, or bullets. It holds until clear (up to a `3.5 s` safety cap that gently nudges encroaching rocks outward), then spawns the ship with `2.2 s` invulnerability blink.
@@ -94,9 +94,9 @@ All simulation rules, toroidal geometry, ship physics, fragmentation, enemy AI, 
 | `MEDIUM` | `21 u` | `50` pts | `2 HP`, `75` pts | Speed `78 u/s`. Splits into `2 SMALL`. |
 | `SMALL` | `12 u` | `100` pts | `1 HP`, `150` pts | Speed `118 u/s`. Vaporizes cleanly on hit. |
 
-- **Material Mechanics (`SUPER BLASTER` vs `CLASSIC 1979`):**
+- **Material Mechanics (`SUPER BLITZ` vs `CLASSIC 1979`):**
   - `CLASSIC 1979` spawns `BASALT` rocks exclusively (`1 HP` per tier).
-  - `SUPER BLASTER` mixes all 3 materials across sectors:
+  - `SUPER BLITZ` mixes all 3 materials across sectors:
     - `BASALT`: Classic balanced rock; standard pickup roll.
     - `CRYO`: `1.25x` linear drift and spin speed; shatters with icy particle burst (`CryoShatter`) and elevated `SHIELD_CELL` / `SCORE_GEM` drop weight.
     - `FERRITE`: Armored `2 HP` on Large/Medium (`1 HP` on Small), slower (`0.85x` speed), flashes bronze-white and emits `FerriteClang` on Hit 1; highest `WEAPON_UP` / `OVERDRIVE` drop weight.
@@ -107,30 +107,30 @@ All simulation rules, toroidal geometry, ship physics, fragmentation, enemy AI, 
 - **`CLASSIC 1979` Arsenal & Hyperspace:**
   - Single pulse bolt (`560 u/s`, `0.85 s` lifetime, strict `4`-shot active cap on screen, `0.14 s` cooldown).
   - **Hyperspace:** Pressing `HYPER` vanishes the ship for `0.35 s` (`1.5 s` cooldown) and teleports to a random safe-margin coordinate (`x in [80..880]`, `y in [60..424]`). Carries an authentic `8%` overload self-destruct probability on re-entry, plus risk of materializing inside an obstacle.
-- **`SUPER BLASTER` 4 Weapon Tiers & Overdrive:**
+- **`SUPER BLITZ` 4 Weapon Tiers & Overdrive:**
   - **LVL 1 - Pulse Cannon:** Crisp single laser (`1 dmg`, `6` active shot cap, `0.15 s` cooldown).
   - **LVL 2 - Twin Lance:** Parallel dual bolts (`1 dmg x 2`, `8` active cap).
   - **LVL 3 - Tri-Spread:** Three-way spread (`1 dmg x 3` at `-12 / 0 / +12 deg`, `10` active cap).
   - **LVL 4 - Plasma Overdrive:** Heavy piercing `2 dmg` center plasma core flanked by twin bolts (`12` active cap).
   - **Damage Downgrade:** Taking hull damage drops Weapon Tier by `1` (minimum `LVL 1`) and resets Combo to `1x`.
   - **Overdrive Buff (`8.0 s`):** Cuts weapon cooldown by `40%` and raises projectile speed from `560 u/s` to `640 u/s`.
-- **Rechargeable Energy Shield (`SUPER BLASTER`):**
+- **Rechargeable Energy Shield (`SUPER BLITZ`):**
   - `100` max energy; drains `38/s` while held; recharges `16/s` after a `0.8 s` release cooldown; requires `>= 15` energy to re-engage once depleted.
   - Absorbs enemy bullets/mines and bounces colliding asteroids/Hunter Drones outward (`220 u/s` radial impulse) at a `18`-energy burst cost per rock deflection.
-- **Nova Smart Bomb (`SUPER BLASTER`):**
+- **Nova Smart Bomb (`SUPER BLITZ`):**
   - Starts with `1` charge (`max 3`). Unleashes a `380 u` expanding EMP ring over `0.45 s` that vaporizes all enemy projectiles and mines, deals `2 dmg` to asteroids (splitting armored Large/Medium Ferrite cleanly), obliterates Saucers and Hunter Drones, and deals `12 dmg` to active Bosses.
-- **Combo Multiplier (`SUPER BLASTER`):**
+- **Combo Multiplier (`SUPER BLITZ`):**
   - Starts at `1x`, climbs `+1x` per kill up to `8x` (`2.8 s` decay window refreshed on every rock/raider kill; drops to `1x` on timer expiry or hull hit).
 
 ### 3.5 Raiders, Hunter Clusters, Mine Layers & Anti-Lurk AI (`RaiderAiSystem.kt`)
-- **`LARGE_SAUCER` (Scout Saucer, `200` pts):** `18 u` radius, `115 u/s` horizontal transit with periodic vertical zig-zags, enters after `16 s` in wave, fires unguided random-angle plasma shots every `1.35 s`. Drops a bonus pickup in `SUPER BLASTER`.
+- **`LARGE_SAUCER` (Scout Saucer, `200` pts):** `18 u` radius, `115 u/s` horizontal transit with periodic vertical zig-zags, enters after `16 s` in wave, fires unguided random-angle plasma shots every `1.35 s`. Drops a bonus pickup in `SUPER BLITZ`.
 - **`SMALL_SAUCER` (Ace Saucer, `1,000` pts):** `11 u` radius, `165 u/s`. Spawn weight rises with score; also triggered immediately by the **anti-lurk rule** whenever `<= 2` rocks remain for `> 14 s`. Fires player-aimed shots via shortest toroidal vector, with angular spread tightening from `+-14 deg` at `0` pts down to `+-2.5 deg` at `>= 35,000` pts.
-- **`HUNTER_CLUSTER` (`SUPER BLASTER` Wave 3+, `300` pts):** Inspired by *Asteroids Deluxe* Killer Satellites. `18 u` hex satellite drifting at `75 u/s`; when destroyed, splits into `3` aggressive **`HUNTER_DRONE`** units (`150` pts each, `145 u/s`) that steer toward the player with a capped turn rate (`150 deg/s`) so sharp thrust turns let players kite and pick them off.
-- **`MINE_LAYER` (`SUPER BLASTER` Sector 2+, `350` pts):** Traverses the mid-arena laying up to `3` proximity **`SPACE_MINE`** hazards (`100` pts, `1.2 s` arming delay, triggers a `42 u` blast if approached or shot).
+- **`HUNTER_CLUSTER` (`SUPER BLITZ` Wave 3+, `300` pts):** Inspired by *Asteroids Deluxe* Killer Satellites. `18 u` hex satellite drifting at `75 u/s`; when destroyed, splits into `3` aggressive **`HUNTER_DRONE`** units (`150` pts each, `145 u/s`) that steer toward the player with a capped turn rate (`150 deg/s`) so sharp thrust turns let players kite and pick them off.
+- **`MINE_LAYER` (`SUPER BLITZ` Sector 2+, `350` pts):** Traverses the mid-arena laying up to `3` proximity **`SPACE_MINE`** hazards (`100` pts, `1.2 s` arming delay, triggers a `42 u` blast if approached or shot).
 - **Asteroid-vs-Raider Collisions:** Drifting rocks collide with and destroy Saucers (`SaucerDestroyed`), creating authentic chaotic multi-hazard moments.
 
 ### 3.6 Cosmic Sectors, 4 Bosses, Warp Tunnel Bonus & Loop 2+ (`SectorCatalog.kt`, `BossAndWarpSystem.kt`)
-`SUPER BLASTER` spans **4 Sectors x 4 Waves** (`16` handcrafted stages) followed by endless **Veteran Loop 2+** (`+15%` rock speed, `+20%` boss HP, denser Cryo/Ferrite mixes):
+`SUPER BLITZ` spans **4 Sectors x 4 Waves** (`16` handcrafted stages) followed by endless **Veteran Loop 2+** (`+15%` rock speed, `+20%` boss HP, denser Cryo/Ferrite mixes):
 
 | Sector | Name & Palette | Asteroid & Raider Mix | Wave 4 Sector Boss (`BossAndWarpSystem.kt`) |
 |---|---|---|---|
@@ -142,8 +142,8 @@ All simulation rules, toroidal geometry, ship physics, fragmentation, enemy AI, 
 - **Warp Tunnel Bonus Stage (`18.0 s` between Sectors):** Inspired directly by *Stardust* / *Super Stardust*. Renders concentric zooming 2D pseudo-3D corridor rings while the ship glides across `(x, y)` dodging ore barrier gates and blasting oncoming `warp_crystal_pod` targets (`+250` pts each) and collecting Bonus Cores (`+500` pts; collecting `>= 8` cores awards `+1 Nova Bomb`). Zero life loss - grazing a barrier gate only bounces the ship and trims the bonus streak.
 
 ### 3.7 Scoring, Extra Lives, Drops & Save Codec (`AstroSaveCodec.kt`)
-- **Extra Lives:** Awarded every `10,000` points in `CLASSIC 1979`, or at `10,000` then every `15,000` points in `SUPER BLASTER`, capped at `5` reserve ships.
-- **5 Collectible Drops (`SUPER BLASTER`, `10.0 s` TTL, blink last `2.5 s`, gentle `35 u/s` drift):** `WEAPON_UP`, `SHIELD_CELL` (`+60%` shield energy), `NOVA_BOMB`, `OVERDRIVE` (`8.0 s` rapid-fire), and `SCORE_GEM` (`+500 * comboMultiplier`).
+- **Extra Lives:** Awarded every `10,000` points in `CLASSIC 1979`, or at `10,000` then every `15,000` points in `SUPER BLITZ`, capped at `5` reserve ships.
+- **5 Collectible Drops (`SUPER BLITZ`, `10.0 s` TTL, blink last `2.5 s`, gentle `35 u/s` drift):** `WEAPON_UP`, `SHIELD_CELL` (`+60%` shield energy), `NOVA_BOMB`, `OVERDRIVE` (`8.0 s` rapid-fire), and `SCORE_GEM` (`+500 * comboMultiplier`).
 - **Corruption-Safe Persistence (`AstroSaveCodec.kt`):** Pure-Kotlin key/value codec with clamping and safe defaults for `superBlasterHighScore`, `classicHighScore`, `highestSector`, `soundEnabled`, `audioMode`, `hapticsEnabled`, `controlScheme`, `autoFireEnabled`, and `reducedMotion`.
 
 ---
@@ -226,7 +226,7 @@ Synthesize all audio as `22050 Hz` 16-bit mono PCM `.wav` files and verify every
 ### 5.1 Pointer-Isolated Multi-Touch & Keyboard Controls (`AstroInputController.kt`)
 - **Default Scheme (`TWIN_THRUST`):**
   - Left thumb zone (`x < worldWidth * 0.45f`): Floating/anchored virtual stick (`outerRadius = 64 u`, `12%` deadzone). Pulling the stick smoothly rotates the interceptor toward the stick angle (`245 deg/s`) and applies proportional Newtonian thrust whenever `magnitude > 0.25`.
-  - Right thumb zone (pointer-isolated by `pointerId`): `FIRE` button (`r = 40 u`, hold for rapid fire), `SHIELD` (hold, `r = 32 u`, in `SUPER BLASTER`) or `HYPER` (tap, `r = 32 u`, in `CLASSIC 1979`), and `NOVA` (`r = 28 u`, visible when `novaBombs > 0` in `SUPER BLASTER`). All touch targets exceed `>= 48 u` with `>= 12 u` edge separation.
+  - Right thumb zone (pointer-isolated by `pointerId`): `FIRE` button (`r = 40 u`, hold for rapid fire), `SHIELD` (hold, `r = 32 u`, in `SUPER BLITZ`) or `HYPER` (tap, `r = 32 u`, in `CLASSIC 1979`), and `NOVA` (`r = 28 u`, visible when `novaBombs > 0` in `SUPER BLITZ`). All touch targets exceed `>= 48 u` with `>= 12 u` edge separation.
   - Optional **`Auto-Fire`** toggle in Settings lets players focus purely on Newtonian drift, Shield timing, and dodging.
 - **Alternative Scheme (`CLASSIC_BUTTONS`):**
   - Left-hand `ROT L` and `ROT R` tactile pads (`68 x 62 u`); right-hand `THRUST`, `FIRE`, `SHIELD` / `HYPER`, and `NOVA` buttons.
@@ -237,23 +237,23 @@ Follow `/Users/guy/dev/android/games/common_ui/STANDARDS.md`:
 - **Shared Palette Tokens:**
   - `bg_canvas = #0B1020`, `surface_hud = #11182C` (95% alpha), `surface_card_elevated = #18223D`, `border_subtle = #2B3A5C`, `scrim_modal = #070B16` (72% alpha), `text_primary = #F8FAFC`, `text_secondary = #94A3B8`, `accent_primary = #22D3EE`, `accent_warn = #F59E0B`, `accent_danger = #FB7185`, `accent_success = #34D399`.
 - **Automated WCAG Contrast Verification:** `SaveCodecAndContrastTest.kt` asserts `>= 4.5:1` contrast for all text/background pairs and `>= 3.0:1` for UI accent tokens.
-- **Compact Top HUD Bar (`56` u height, inset clear of cutouts):** Tabular numerals for `SCORE`, `HI`, `SECTOR-WAVE` (or `WAVE` in Classic), Shield bar + Combo badge (`2x..8x`) + Nova pips (Super Blaster), Lives mini-ships (`<= 5`), and `>= 48` u `PAUSE` button in top-right.
-- **Title Launch Card (`READY`):** Mode toggle (`SUPER BLASTER` vs `CLASSIC 1979`) showing per-mode High Scores, **`LAUNCH MISSION`** primary CTA, **`SETTINGS`**, and **`HOW TO PLAY`** (1 concise card covering inertia, elemental rocks, Shield/Hyperspace, and Warp Tunnels).
+- **Compact Top HUD Bar (`56` u height, inset clear of cutouts):** Tabular numerals for `SCORE`, `HI`, `SECTOR-WAVE` (or `WAVE` in Classic), Shield bar + Combo badge (`2x..8x`) + Nova pips (Super Blitz), Lives mini-ships (`<= 5`), and `>= 48` u `PAUSE` button in top-right.
+- **Title Launch Card (`READY`):** Mode toggle (`SUPER BLITZ` vs `CLASSIC 1979`) showing per-mode High Scores, **`LAUNCH MISSION`** primary CTA, **`SETTINGS`**, and **`HOW TO PLAY`** (1 concise card covering inertia, elemental rocks, Shield/Hyperspace, and Warp Tunnels).
 - **Modal Overlays (`PAUSED`, `SECTOR_CLEAR`, `WARP_SUMMARY`, `GAME_OVER`):** Centered `radius_lg = 16`, `maxWidth = 420`, `24` inner padding over `72%` dark scrim, consuming 100% of pointer events with zero touch passthrough.
 - **Auto-Pause Lifecycle:** `ApplicationAdapter.pause()` and Android `BACK` transition `PLAYING -> PAUSED` immediately and silence all 3 looping SFX (`thruster_loop`, `saucer_large_loop`, `saucer_small_loop`) plus active BGM.
 - **Settings Screen (Option A Grouped Cards - Every Toggle Wired):**
   1. **Audio & Feedback:** Sound Effects (`On/Off`), Audio Mode (`16-Bit Amiga` / `Arcade Heartbeat` / `Music Off`), Haptics (`On/Off`).
   2. **Controls & Gameplay:** Control Scheme (`Twin-Thrust Stick` / `Classic Buttons`), Auto-Fire (`On` / `Off`).
   3. **Accessibility:** Reduced Motion / Screen Shake (`Off` / `On`, OR'd with system `ANIMATOR_DURATION_SCALE == 0`).
-  4. **Data & About:** Reset High Scores (guarded by confirmation dialog with **`Cancel`** safe default) and **About Astro Blaster** (`versionName (versionCode)`, Happy Puppy badge, `"Offline-first - No data collected"`, MIT License info).
-- **System Splash & Studio Intro (`StartupSplashController.kt`):** Android 12+ system splash (`#0B1020`, vector icon, `splash_branding_happy_puppy.webp`), transitioning cleanly into the `~1.1 s` tap-to-skip Happy Puppy Presents + Astro Blaster intro.
+  4. **Data & About:** Reset High Scores (guarded by confirmation dialog with **`Cancel`** safe default) and **About Meteor Blitz** (`versionName (versionCode)`, Happy Puppy badge, `"Offline-first - No data collected"`, MIT License info).
+- **System Splash & Studio Intro (`StartupSplashController.kt`):** Android 12+ system splash (`#0B1020`, vector icon, `splash_branding_happy_puppy.webp`), transitioning cleanly into the `~1.1 s` tap-to-skip Happy Puppy Presents + Meteor Blitz intro.
 
 ---
 
 ## 6. Kotlin + libGDX Architecture & Exact File Layout
 
 ```text
-/Users/guy/dev/android/games/astro-blaster/
+/Users/guy/dev/android/games/meteor-blitz/
 ├── AGENTS.md
 ├── CLAUDE.md -> AGENTS.md
 ├── LICENSE                                  # MIT License (Copyright (c) 2026 guyguy2)
@@ -280,9 +280,9 @@ Follow `/Users/guy/dev/android/games/common_ui/STANDARDS.md`:
         │   │   ├── sfx/                     # 24 peak-normalized WAV SFX
         │   │   └── sprites/                 # Backdrops, ships, rocks, raiders, bosses, drops, VFX
         │   ├── res/                         # Adaptive launcher icon + #0B1020 splash theme + strings.xml
-        │   └── java/com/happypuppy/astroblaster/
+        │   └── java/com/happypuppy/meteorblitz/
         │       ├── AndroidLauncher.kt       # Splash hold, edge-to-edge dark bars, ANIMATOR_DURATION_SCALE
-        │       ├── AstroBlasterGdxGame.kt   # Thin ApplicationAdapter, ExtendViewport(960, 540), lifecycle
+        │       ├── MeteorBlitzGdxGame.kt   # Thin ApplicationAdapter, ExtendViewport(960, 540), lifecycle
         │       ├── sim/                     # 100% PURE KOTLIN (zero android.* / com.badlogic.gdx.* imports)
         │       │   ├── AstroModels.kt       # GameMode, GamePhase, RockMaterial, RockSize, DropType, SimEvent, HudState
         │       │   ├── ToroidalMath.kt      # wrapX/Y, shortest toroidal delta & squared distance helpers
@@ -308,8 +308,8 @@ Follow `/Users/guy/dev/android/games/common_ui/STANDARDS.md`:
         │       │   ├── StartupSplashController.kt # Tap-to-skip Happy Puppy intro controller
         │       │   └── AstroHudAndModals.kt # HUD, Mode Select Title, How To Play, Pause, Warp, Settings, About
         │       └── data/
-        │           └── GameRepository.kt    # Local Preferences (Super Blaster / Classic scores, audio mode, toggles)
-        └── test/java/com/happypuppy/astroblaster/sim/
+        │           └── GameRepository.kt    # Local Preferences (Super Blitz / Classic scores, audio mode, toggles)
+        └── test/java/com/happypuppy/meteorblitz/sim/
             ├── ToroidalAndShipPhysicsTest.kt    # Wrapping deltas, inertia drag, safe respawn, Heartbeat tempo ramp
             ├── AsteroidMaterialAndSplitTest.kt  # Basalt/Cryo/Ferrite HP, momentum splits, perimeter spawn safety
             ├── WeaponsShieldHyperspaceTest.kt   # 4-shot Classic cap, 4 Deluxe tiers, Shield drain/bounce, Hyperspace, Nova
@@ -323,9 +323,9 @@ Follow `/Users/guy/dev/android/games/common_ui/STANDARDS.md`:
 ## 7. Phased Implementation & Verification Plan
 
 ### Phase 1: Repository Scaffold, Pure-Kotlin Simulation & JVM Tests
-1. Create `/Users/guy/dev/android/games/astro-blaster/` with Gradle `9.9.2` / AGP `9.5.2` / libGDX `1.14.2` config (`targetSdk = 36`, `copyAndroidNatives`, `useLegacyPackaging = false`, `proguard-rules.pro`, `gradle-daemon-jvm.properties` JDK 21), `AGENTS.md`, `CLAUDE.md -> AGENTS.md`, MIT `LICENSE`, and sync shared skills.
+1. Create `/Users/guy/dev/android/games/meteor-blitz/` with Gradle `9.9.2` / AGP `9.5.2` / libGDX `1.14.2` config (`targetSdk = 36`, `copyAndroidNatives`, `useLegacyPackaging = false`, `proguard-rules.pro`, `gradle-daemon-jvm.properties` JDK 21), `AGENTS.md`, `CLAUDE.md -> AGENTS.md`, MIT `LICENSE`, and sync shared skills.
 2. Implement all `sim/` modules (`AstroModels.kt`, `ToroidalMath.kt`, `ShipPhysics.kt`, `AsteroidSystem.kt`, `WeaponAndUtilitySystem.kt`, `RaiderAiSystem.kt`, `SectorCatalog.kt`, `BossAndWarpSystem.kt`, `AstroSimulation.kt`, `AstroEngine.kt`, `AstroSaveCodec.kt`) with zero Android or libGDX imports.
-3. Write `>= 40` deterministic JVM unit tests across the 6 test suites verifying toroidal collisions, Classic vs Super Blaster drag, adaptive Heartbeat tempo acceleration, Basalt/Cryo/Ferrite durability and splits, 4-shot Classic cap vs 4 Deluxe tiers, Energy Shield bounce/recharge, Hyperspace overload/cooldown, Nova EMP clear, Small Saucer score-scaled aiming + anti-lurk, Hunter Cluster splits, Mine Layer arming, all 4 Sector Bosses + Warp Tunnel + Loop 2+, save codec resilience, and WCAG contrast.
+3. Write `>= 40` deterministic JVM unit tests across the 6 test suites verifying toroidal collisions, Classic vs Super Blitz drag, adaptive Heartbeat tempo acceleration, Basalt/Cryo/Ferrite durability and splits, 4-shot Classic cap vs 4 Deluxe tiers, Energy Shield bounce/recharge, Hyperspace overload/cooldown, Nova EMP clear, Small Saucer score-scaled aiming + anti-lurk, Hunter Cluster splits, Mine Layer arming, all 4 Sector Bosses + Warp Tunnel + Loop 2+, save codec resilience, and WCAG contrast.
 
 ### Phase 2: Custom 16-Bit Art, Contact-Sheet QA & Normalized Audio
 1. Launch parallel `image-generator` subagents using the unified 16-bit Amiga/SNES space shooter prefix to generate the 4 widescreen sector backdrops, ship/thruster/shield sprites, all 9 elemental asteroid sprites, raiders/mines, 4 sector bosses, 5 drops, warp crystal pod, projectiles, and explosion frames.
@@ -335,7 +335,7 @@ Follow `/Users/guy/dev/android/games/common_ui/STANDARDS.md`:
 
 ### Phase 3: Rendering, Multi-Touch Controls, Audio & Option A UI
 1. Implement `AstroSprites.kt`, `StarfieldRenderer.kt` (cover-aspect backdrops + 3-depth parallax starfield + Warp Tunnel rings), and `AstroRenderer.kt` (strict painter's order, ghost-wrap rendering across toroidal edges, pooled thruster/spark/EMP VFX, `GL_BLEND` hygiene, zero per-frame allocations).
-2. Implement `AstroInputController.kt` (pointer-isolated Twin-Thrust stick, Classic Buttons toggle, Shield/Hyperspace/Nova triggers, hardware keyboard), `AstroAudioController.kt` (cooldown SFX pool, `thruster_loop`/`saucer_large_loop`/`saucer_small_loop` lifecycle, adaptive Heartbeat, 3 music modes, haptics, `reducedMotion` trauma gate), `GameUiPrimitives.kt`, `StartupSplashController.kt`, `AstroHudAndModals.kt`, `GameRepository.kt`, `AstroBlasterGdxGame.kt`, and `AndroidLauncher.kt`.
+2. Implement `AstroInputController.kt` (pointer-isolated Twin-Thrust stick, Classic Buttons toggle, Shield/Hyperspace/Nova triggers, hardware keyboard), `AstroAudioController.kt` (cooldown SFX pool, `thruster_loop`/`saucer_large_loop`/`saucer_small_loop` lifecycle, adaptive Heartbeat, 3 music modes, haptics, `reducedMotion` trauma gate), `GameUiPrimitives.kt`, `StartupSplashController.kt`, `AstroHudAndModals.kt`, `GameRepository.kt`, `MeteorBlitzGdxGame.kt`, and `AndroidLauncher.kt`.
 
 ### Phase 4: Full Verification Gate, `Pixel_10` Smoke Test & Local Commit
 1. Run full Gradle verification:
@@ -346,6 +346,6 @@ Follow `/Users/guy/dev/android/games/common_ui/STANDARDS.md`:
 2. Verify `16 KB` ELF page alignment (`align 2**14` or `2**16`) on all `lib/arm64-v8a/*.so` and `x86_64` entries inside `app-release.apk` via `llvm-objdump -p`.
 3. Install and smoke-test `app-release.apk` on `Pixel_10` (`-s emulator-5564`):
    - Measure cold start via `am start -W`.
-   - Exercise Title (`SUPER BLASTER` vs `CLASSIC 1979`), active Newtonian drift & wrap combat, Shield bounce & Nova bomb, Hyperspace jump, Boss encounter & Warp Tunnel bonus stage, Pause/Resume + `HOME` auto-pause (confirming thruster/saucer loops silence cleanly), Settings (`Arcade Heartbeat` audio mode, `Classic Buttons` layout, `Reduced Motion`), and About screen.
+   - Exercise Title (`SUPER BLITZ` vs `CLASSIC 1979`), active Newtonian drift & wrap combat, Shield bounce & Nova bomb, Hyperspace jump, Boss encounter & Warp Tunnel bonus stage, Pause/Resume + `HOME` auto-pause (confirming thruster/saucer loops silence cleanly), Settings (`Arcade Heartbeat` audio mode, `Classic Buttons` layout, `Reduced Motion`), and About screen.
    - Confirm clean `logcat` (zero crashes/ANRs/OpenGL errors) and capture verified screenshots into `screenshots/`.
 4. Write `README.md` with screenshot gallery, Asteroids/Blasteroids/Super Stardust heritage summary, architecture tree, and `[MIT](LICENSE)` link, then initialize local git and commit verified changes cleanly on `main` (never push to remote or publish to Google Play without explicit approval).
