@@ -108,7 +108,7 @@ class AndroidLauncher : AndroidApplication() {
             @Suppress("DEPRECATION")
             packageManager.getPackageInfo(packageName, 0)
         }
-        val vName = pkgInfo.versionName ?: "1.0.0"
+        val vName = pkgInfo.versionName ?: "1.0.1"
         val vCode = if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.P) {
             pkgInfo.longVersionCode
         } else {

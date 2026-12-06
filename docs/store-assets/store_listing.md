@@ -1,4 +1,4 @@
-# Meteor Blitz - Google Play Store Listing & App Content Reference (`en-US`)
+# Meteor Blasters - Google Play Store Listing & App Content Reference (`en-US`)
 
 - **Package:** `com.happypuppy.meteorblitz`
 - **App type:** Game · Free
@@ -11,18 +11,18 @@
 
 ## 1. Main Store Listing (`en-US`)
 
-### App name (12 / 30 chars)
+### App name (15 / 30 chars)
 ```text
-Meteor Blitz
+Meteor Blasters
 ```
 
 ### Short description (76 / 80 chars)
 See `short_desc.txt`.
 
-### Full description (2,155 / 4,000 chars)
+### Full description (2,158 / 4,000 chars)
 See `full_desc.txt`.
 
-### Release notes for `1.0.0 (1)` (390 / 500 chars)
+### Release notes for `1.0.1 (2)` (199 / 500 chars)
 See `release_notes.txt`.
 
 ---

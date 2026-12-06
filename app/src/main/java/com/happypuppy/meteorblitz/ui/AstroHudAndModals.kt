@@ -16,8 +16,8 @@ import com.happypuppy.meteorblitz.sim.HudSnapshot
 import com.happypuppy.meteorblitz.sim.ToroidalMath
 
 data class AppBuildInfo(
-    val versionName: String = "1.0.0",
-    val versionCode: Long = 1L,
+    val versionName: String = "1.0.1",
+    val versionCode: Long = 2L,
     val systemReducedMotion: Boolean = false,
     val systemReducedMotionProvider: () -> Boolean = { systemReducedMotion },
 )
@@ -395,7 +395,7 @@ class AstroHudAndModals(
 
         batch.begin()
         batch.draw(sprites.shipThrust1, centerX - 24f, card.y + cardH - 52f, 48f, 34f)
-        GameUiPrimitives.drawCenteredText(batch, font, layout, "METEOR BLITZ", centerX, card.y + cardH - 74f, 1.08f, GameUiPalette.TEXT_PRIMARY)
+        GameUiPrimitives.drawCenteredText(batch, font, layout, "METEOR BLASTERS", centerX, card.y + cardH - 74f, 1.08f, GameUiPalette.TEXT_PRIMARY)
         GameUiPrimitives.drawCenteredText(batch, font, layout, "16-BIT ZERO-G TOROIDAL SHOOTER", centerX, card.y + cardH - 106f, 0.50f, GameUiPalette.TEXT_SECONDARY)
 
         GameUiPrimitives.drawCenteredText(batch, font, layout, "SUPER BLITZ", modeSuperHit.x + modeSuperHit.w * 0.5f, modeSuperHit.y + 44f, 0.64f, if (isSuper) GameUiPalette.ACCENT_PRIMARY else GameUiPalette.TEXT_PRIMARY)
@@ -651,7 +651,7 @@ class AstroHudAndModals(
         drawSettingRow(batch, setReducedMotionHit, "REDUCED MOTION", if (settings.reducedMotion) "ON" else "OFF", settings.reducedMotion)
 
         GameUiPrimitives.drawCenteredText(batch, font, layout, "RESET HIGH SCORES", setResetScoresHit.x + setResetScoresHit.w * 0.5f, setResetScoresHit.y + setResetScoresHit.h * 0.5f, 0.60f, GameUiPalette.ACCENT_DANGER)
-        GameUiPrimitives.drawCenteredText(batch, font, layout, "ABOUT METEOR BLITZ", setAboutHit.x + setAboutHit.w * 0.5f, setAboutHit.y + setAboutHit.h * 0.5f, 0.60f, GameUiPalette.TEXT_PRIMARY)
+        GameUiPrimitives.drawCenteredText(batch, font, layout, "ABOUT METEOR BLASTERS", setAboutHit.x + setAboutHit.w * 0.5f, setAboutHit.y + setAboutHit.h * 0.5f, 0.56f, GameUiPalette.TEXT_PRIMARY)
         GameUiPrimitives.drawCenteredText(batch, font, layout, "DONE", setCloseHit.x + setCloseHit.w * 0.5f, setCloseHit.y + setCloseHit.h * 0.5f, 0.78f, GameUiPalette.BG_CANVAS)
         batch.end()
     }
@@ -728,7 +728,7 @@ class AstroHudAndModals(
         val logoW = 108f
         val logoH = logoW * (sprites.happyPuppyLogo.height.toFloat() / sprites.happyPuppyLogo.width.toFloat().coerceAtLeast(1f))
         batch.draw(sprites.happyPuppyLogo, centerX - logoW * 0.5f, card.y + cardH - 18f - logoH, logoW, logoH)
-        GameUiPrimitives.drawCenteredText(batch, font, layout, "METEOR BLITZ", centerX, card.y + 206f, 0.88f, GameUiPalette.TEXT_PRIMARY)
+        GameUiPrimitives.drawCenteredText(batch, font, layout, "METEOR BLASTERS", centerX, card.y + 206f, 0.88f, GameUiPalette.TEXT_PRIMARY)
         GameUiPrimitives.drawCenteredText(batch, font, layout, "v${buildInfo.versionName} (${buildInfo.versionCode})  -  HappyPuppyApps", centerX, card.y + 170f, 0.54f, GameUiPalette.ACCENT_PRIMARY)
         GameUiPrimitives.drawCenteredText(batch, font, layout, "OFFLINE-FIRST  -  NO DATA COLLECTED", centerX, card.y + 136f, 0.52f, GameUiPalette.ACCENT_SUCCESS)
         GameUiPrimitives.drawCenteredText(batch, font, layout, "MIT LICENSE  -  16-BIT ARCADE TRIBUTE", centerX, card.y + 104f, 0.48f, GameUiPalette.TEXT_SECONDARY)
@@ -770,7 +770,7 @@ class AstroHudAndModals(
             val secondaryCol = Color(GameUiPalette.TEXT_SECONDARY.r, GameUiPalette.TEXT_SECONDARY.g, GameUiPalette.TEXT_SECONDARY.b, ca)
 
             GameUiPrimitives.drawCenteredText(batch, font, layout, "HAPPY PUPPY APPS PRESENTS", centerX, centerY + 8f, 0.62f * scale, secondaryCol)
-            GameUiPrimitives.drawCenteredText(batch, font, layout, "METEOR BLITZ", centerX, centerY - 34f, 1.25f * scale, accentCol)
+            GameUiPrimitives.drawCenteredText(batch, font, layout, "METEOR BLASTERS", centerX, centerY - 34f, 1.25f * scale, accentCol)
             GameUiPrimitives.drawCenteredText(batch, font, layout, "TAP TO SKIP", centerX, bottomY + 46f, 0.54f, primaryCol)
             batch.end()
 
