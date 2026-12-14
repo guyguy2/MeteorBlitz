@@ -20,8 +20,13 @@ import com.happypuppy.meteorblitz.sim.RockSize
 import com.happypuppy.meteorblitz.sim.SimEvent
 import com.happypuppy.meteorblitz.sim.ToroidalMath
 import com.happypuppy.meteorblitz.sim.WarpEntityKind
+import com.happypuppy.meteorblitz.ui.ActionButtonIconSpec
 import com.happypuppy.meteorblitz.ui.GameUiPalette
 import com.happypuppy.meteorblitz.ui.GameUiPrimitives
+import com.happypuppy.meteorblitz.ui.RgbaColor
+import com.happypuppy.meteorblitz.ui.UtilityButtonGlyph
+import kotlin.math.PI
+import kotlin.math.cos
 import kotlin.math.sin
 
 private class ParticleSlot {
@@ -512,65 +517,279 @@ class AstroRenderer(
 
         if (input.currentScheme == ControlScheme.TWIN_THRUST) {
             // Left virtual stick ring & knob.
-            shapes.color = Color(0.11f, 0.16f, 0.28f, 0.42f)
+            shapes.color = tmpColor.set(0.11f, 0.16f, 0.28f, 0.42f)
             shapes.circle(input.stickAnchorX, input.stickAnchorY, input.stickRadius, 28)
-            shapes.color = Color(0.13f, 0.83f, 0.93f, if (input.stickPointerId != -1) 0.58f else 0.30f)
+            shapes.color = tmpColor.set(0.13f, 0.83f, 0.93f, if (input.stickPointerId != -1) 0.58f else 0.30f)
             shapes.circle(input.stickKnobX, input.stickKnobY, 24f, 22)
         } else {
             // Classic Rotate Left / Rotate Right + Thrust button.
             GameUiPrimitives.drawButtonFilled(
                 shapes,
                 input.rotLeftRect,
-                Color(0.11f, 0.16f, 0.28f, if (input.simInput.rotateLeft) 0.78f else 0.48f),
+                tmpColor.set(0.11f, 0.16f, 0.28f, if (input.simInput.rotateLeft) 0.78f else 0.48f),
                 GameUiPalette.BORDER_SUBTLE,
                 12f,
             )
             GameUiPrimitives.drawButtonFilled(
                 shapes,
                 input.rotRightRect,
-                Color(0.11f, 0.16f, 0.28f, if (input.simInput.rotateRight) 0.78f else 0.48f),
+                tmpColor.set(0.11f, 0.16f, 0.28f, if (input.simInput.rotateRight) 0.78f else 0.48f),
                 GameUiPalette.BORDER_SUBTLE,
                 12f,
             )
-            shapes.color = Color(0.96f, 0.62f, 0.04f, if (input.simInput.thrustHeld) 0.65f else 0.32f)
+            shapes.color = tmpColor.set(0.96f, 0.62f, 0.04f, if (input.simInput.thrustHeld) 0.65f else 0.32f)
             shapes.circle(input.classicThrustBtn.cx, input.classicThrustBtn.cy, input.classicThrustBtn.radius, 24)
         }
 
-        // Fire button.
-        shapes.color = Color(0.13f, 0.83f, 0.93f, if (input.simInput.fireHeld) 0.66f else 0.34f)
-        shapes.circle(input.fireBtn.cx, input.fireBtn.cy, input.fireBtn.radius, 26)
+        // Fire button with high-contrast crosshair / reticle icon.
+        val fireVisual = ActionButtonIconSpec.resolveFireVisual(input.simInput.fireHeld)
+        setShapeColor(shapes, fireVisual.fill)
+        shapes.circle(input.fireBtn.cx, input.fireBtn.cy, input.fireBtn.radius, 32)
+        setShapeColor(shapes, fireVisual.rim)
+        drawRingArc(
+            shapes,
+            input.fireBtn.cx,
+            input.fireBtn.cy,
+            input.fireBtn.radius - ActionButtonIconSpec.BUTTON_RIM_THICKNESS,
+            input.fireBtn.radius,
+            1f,
+        )
+        drawFireReticleIcon(shapes, input.fireBtn.cx, input.fireBtn.cy, fireVisual.iconScale, fireVisual.icon, fireVisual.core)
 
-        // Utility button (Shield or Hyperspace).
-        val utilColor = if (sim.mode == GameMode.CLASSIC_1979) {
-            Color(0.20f, 0.83f, 0.60f, if (sim.ship.hyperspaceCooldown <= 0f) 0.38f else 0.16f)
+        // Utility button (Shield icon in Super Blitz, Hyperspace text in Classic 1979).
+        val utilGlyph = ActionButtonIconSpec.utilityGlyphFor(sim.mode)
+        if (utilGlyph == UtilityButtonGlyph.HYPERSPACE_TEXT) {
+            val ready = sim.ship.hyperspaceCooldown <= 0f
+            shapes.color = tmpColor.set(0.20f, 0.83f, 0.60f, if (ready) 0.38f else 0.16f)
+            shapes.circle(input.utilityBtn.cx, input.utilityBtn.cy, input.utilityBtn.radius, 28)
+            shapes.color = tmpColor.set(0.20f, 0.83f, 0.60f, if (ready) 0.74f else 0.34f)
+            drawRingArc(
+                shapes,
+                input.utilityBtn.cx,
+                input.utilityBtn.cy,
+                input.utilityBtn.radius - ActionButtonIconSpec.BUTTON_RIM_THICKNESS,
+                input.utilityBtn.radius,
+                1f,
+            )
         } else {
-            Color(0.20f, 0.83f, 0.60f, if (sim.ship.shieldActive) 0.68f else 0.34f)
+            val shieldVisual = ActionButtonIconSpec.resolveShieldVisual(
+                shieldActive = sim.ship.shieldActive,
+                shieldHeld = input.simInput.shieldHeld,
+                shieldEnergy = sim.ship.shieldEnergy,
+                shieldLockedOut = sim.ship.shieldLockedOut,
+            )
+            val energyFraction = ActionButtonIconSpec.shieldEnergyFraction(sim.ship.shieldEnergy)
+            val rimInner = input.utilityBtn.radius - ActionButtonIconSpec.BUTTON_RIM_THICKNESS
+            setShapeColor(shapes, shieldVisual.fill)
+            shapes.circle(input.utilityBtn.cx, input.utilityBtn.cy, input.utilityBtn.radius, 28)
+            setShapeColor(shapes, shieldVisual.rimTrack)
+            drawRingArc(shapes, input.utilityBtn.cx, input.utilityBtn.cy, rimInner, input.utilityBtn.radius, 1f)
+            if (energyFraction > 0.005f) {
+                setShapeColor(shapes, shieldVisual.rimArc)
+                drawRingArc(shapes, input.utilityBtn.cx, input.utilityBtn.cy, rimInner, input.utilityBtn.radius, energyFraction)
+            }
+            drawShieldCrestIcon(
+                shapes = shapes,
+                cx = input.utilityBtn.cx,
+                cy = input.utilityBtn.cy,
+                scale = shieldVisual.iconScale,
+                outerColor = shieldVisual.iconOuter,
+                innerColor = shieldVisual.iconInner,
+                coreColor = shieldVisual.iconCore,
+                showSlash = shieldVisual.showLockoutSlash,
+                slashColor = shieldVisual.slashColor,
+            )
         }
-        shapes.color = utilColor
-        shapes.circle(input.utilityBtn.cx, input.utilityBtn.cy, input.utilityBtn.radius, 24)
 
         // Nova button (only when charges > 0 in Super Blitz).
-        if (sim.mode == GameMode.SUPER_BLASTER && sim.ship.novaBombs > 0) {
-            shapes.color = Color(0.96f, 0.62f, 0.04f, 0.45f)
+        val showNova = sim.mode == GameMode.SUPER_BLASTER && sim.ship.novaBombs > 0
+        if (showNova) {
+            shapes.color = tmpColor.set(0.96f, 0.62f, 0.04f, 0.45f)
             shapes.circle(input.novaBtn.cx, input.novaBtn.cy, input.novaBtn.radius, 22)
         }
         shapes.end()
 
-        // crisp outline rings + labels.
-        batch.begin()
-        val labelColor = Color(0.97f, 0.98f, 0.99f, 0.88f)
-        if (input.currentScheme == ControlScheme.CLASSIC_BUTTONS) {
-            GameUiPrimitives.drawCenteredText(batch, font, layout, "<", input.rotLeftRect.x + input.rotLeftRect.w * 0.5f, input.rotLeftRect.y + input.rotLeftRect.h * 0.5f, 1.0f, labelColor)
-            GameUiPrimitives.drawCenteredText(batch, font, layout, ">", input.rotRightRect.x + input.rotRightRect.w * 0.5f, input.rotRightRect.y + input.rotRightRect.h * 0.5f, 1.0f, labelColor)
-            GameUiPrimitives.drawCenteredText(batch, font, layout, "THR", input.classicThrustBtn.cx, input.classicThrustBtn.cy, 0.68f, labelColor)
+        // Remaining text labels (Classic buttons, HYP in Classic 1979, NOVA when available).
+        val utilLabel = ActionButtonIconSpec.utilityTextLabelFor(sim.mode)
+        val hasTextLabels = input.currentScheme == ControlScheme.CLASSIC_BUTTONS || utilLabel != null || showNova
+        if (hasTextLabels) {
+            batch.begin()
+            val labelColor = tmpColor.set(0.97f, 0.98f, 0.99f, 0.88f)
+            if (input.currentScheme == ControlScheme.CLASSIC_BUTTONS) {
+                GameUiPrimitives.drawCenteredText(batch, font, layout, "<", input.rotLeftRect.x + input.rotLeftRect.w * 0.5f, input.rotLeftRect.y + input.rotLeftRect.h * 0.5f, 1.0f, labelColor)
+                GameUiPrimitives.drawCenteredText(batch, font, layout, ">", input.rotRightRect.x + input.rotRightRect.w * 0.5f, input.rotRightRect.y + input.rotRightRect.h * 0.5f, 1.0f, labelColor)
+                GameUiPrimitives.drawCenteredText(batch, font, layout, "THR", input.classicThrustBtn.cx, input.classicThrustBtn.cy, 0.68f, labelColor)
+            }
+            if (utilLabel != null) {
+                GameUiPrimitives.drawCenteredText(batch, font, layout, utilLabel, input.utilityBtn.cx, input.utilityBtn.cy, 0.66f, labelColor)
+            }
+            if (showNova) {
+                GameUiPrimitives.drawCenteredText(batch, font, layout, "NOVA", input.novaBtn.cx, input.novaBtn.cy, 0.58f, labelColor)
+            }
+            batch.end()
         }
-        GameUiPrimitives.drawCenteredText(batch, font, layout, "FIRE", input.fireBtn.cx, input.fireBtn.cy, 0.72f, labelColor)
-        val utilLabel = if (sim.mode == GameMode.CLASSIC_1979) "HYP" else "SHD"
-        GameUiPrimitives.drawCenteredText(batch, font, layout, utilLabel, input.utilityBtn.cx, input.utilityBtn.cy, 0.66f, labelColor)
-        if (sim.mode == GameMode.SUPER_BLASTER && sim.ship.novaBombs > 0) {
-            GameUiPrimitives.drawCenteredText(batch, font, layout, "NOVA", input.novaBtn.cx, input.novaBtn.cy, 0.58f, labelColor)
+    }
+
+    private fun setShapeColor(shapes: ShapeRenderer, rgba: RgbaColor) {
+        shapes.color = tmpColor.set(rgba.r, rgba.g, rgba.b, rgba.a)
+    }
+
+    private fun drawFireReticleIcon(
+        shapes: ShapeRenderer,
+        cx: Float,
+        cy: Float,
+        scale: Float,
+        iconColor: RgbaColor,
+        coreColor: RgbaColor,
+    ) {
+        setShapeColor(shapes, iconColor)
+        drawRingArc(
+            shapes,
+            cx,
+            cy,
+            ActionButtonIconSpec.FIRE_RING_INNER_RADIUS * scale,
+            ActionButtonIconSpec.FIRE_RING_OUTER_RADIUS * scale,
+            1f,
+        )
+
+        val inner = ActionButtonIconSpec.FIRE_TICK_INNER_OFFSET * scale
+        val outer = ActionButtonIconSpec.FIRE_TICK_OUTER_OFFSET * scale
+        val len = outer - inner
+        val thick = ActionButtonIconSpec.FIRE_TICK_THICKNESS * scale
+        val halfThick = thick * 0.5f
+
+        // North, South, East, West reticle ticks with smooth rounded end caps.
+        shapes.rect(cx - halfThick, cy + inner, thick, len)
+        shapes.circle(cx, cy + outer, halfThick, 10)
+        shapes.circle(cx, cy + inner, halfThick, 10)
+
+        shapes.rect(cx - halfThick, cy - outer, thick, len)
+        shapes.circle(cx, cy - outer, halfThick, 10)
+        shapes.circle(cx, cy - inner, halfThick, 10)
+
+        shapes.rect(cx + inner, cy - halfThick, len, thick)
+        shapes.circle(cx + outer, cy, halfThick, 10)
+        shapes.circle(cx + inner, cy, halfThick, 10)
+
+        shapes.rect(cx - outer, cy - halfThick, len, thick)
+        shapes.circle(cx - outer, cy, halfThick, 10)
+        shapes.circle(cx - inner, cy, halfThick, 10)
+
+        setShapeColor(shapes, coreColor)
+        shapes.circle(cx, cy, ActionButtonIconSpec.FIRE_CENTER_DOT_RADIUS * scale, 16)
+    }
+
+    private fun drawShieldCrestIcon(
+        shapes: ShapeRenderer,
+        cx: Float,
+        cy: Float,
+        scale: Float,
+        outerColor: RgbaColor,
+        innerColor: RgbaColor,
+        coreColor: RgbaColor,
+        showSlash: Boolean,
+        slashColor: RgbaColor,
+    ) {
+        setShapeColor(shapes, outerColor)
+        drawConvexPolygonFan(shapes, cx, cy, ActionButtonIconSpec.SHIELD_OUTER_X, ActionButtonIconSpec.SHIELD_OUTER_Y, scale)
+
+        setShapeColor(shapes, innerColor)
+        drawConvexPolygonFan(
+            shapes,
+            cx,
+            cy,
+            ActionButtonIconSpec.SHIELD_OUTER_X,
+            ActionButtonIconSpec.SHIELD_OUTER_Y,
+            scale * ActionButtonIconSpec.SHIELD_INNER_SCALE,
+        )
+
+        setShapeColor(shapes, coreColor)
+        drawConvexPolygonFan(shapes, cx, cy, ActionButtonIconSpec.SHIELD_CORE_X, ActionButtonIconSpec.SHIELD_CORE_Y, scale)
+
+        if (showSlash) {
+            setShapeColor(shapes, slashColor)
+            val hx = ActionButtonIconSpec.SHIELD_SLASH_HALF_X * scale
+            val hy = ActionButtonIconSpec.SHIELD_SLASH_HALF_Y * scale
+            val thickness = ActionButtonIconSpec.SHIELD_SLASH_THICKNESS * scale
+            shapes.rectLine(cx - hx, cy - hy, cx + hx, cy + hy, thickness)
+            shapes.circle(cx - hx, cy - hy, thickness * 0.5f, 10)
+            shapes.circle(cx + hx, cy + hy, thickness * 0.5f, 10)
         }
-        batch.end()
+    }
+
+    private fun drawConvexPolygonFan(
+        shapes: ShapeRenderer,
+        cx: Float,
+        cy: Float,
+        xs: FloatArray,
+        ys: FloatArray,
+        scale: Float,
+    ) {
+        val count = xs.size
+        for (i in 0 until count) {
+            val next = if (i + 1 < count) i + 1 else 0
+            shapes.triangle(
+                cx,
+                cy,
+                cx + xs[i] * scale,
+                cy + ys[i] * scale,
+                cx + xs[next] * scale,
+                cy + ys[next] * scale,
+            )
+        }
+    }
+
+    private fun drawRingArc(
+        shapes: ShapeRenderer,
+        cx: Float,
+        cy: Float,
+        innerR: Float,
+        outerR: Float,
+        fraction: Float,
+    ) {
+        val clamped = fraction.coerceIn(0f, 1f)
+        if (clamped <= 0f) return
+        val segments = ActionButtonIconSpec.RING_SEGMENTS
+        val cosTable = ActionButtonIconSpec.UNIT_COS
+        val sinTable = ActionButtonIconSpec.UNIT_SIN
+        val total = clamped * segments
+        val fullSegs = total.toInt().coerceAtMost(segments)
+
+        for (i in 0 until fullSegs) {
+            val c0 = cosTable[i]
+            val s0 = sinTable[i]
+            val c1 = cosTable[i + 1]
+            val s1 = sinTable[i + 1]
+            val ix0 = cx + c0 * innerR
+            val iy0 = cy + s0 * innerR
+            val ox0 = cx + c0 * outerR
+            val oy0 = cy + s0 * outerR
+            val ix1 = cx + c1 * innerR
+            val iy1 = cy + s1 * innerR
+            val ox1 = cx + c1 * outerR
+            val oy1 = cy + s1 * outerR
+            shapes.triangle(ix0, iy0, ox0, oy0, ox1, oy1)
+            shapes.triangle(ix0, iy0, ox1, oy1, ix1, iy1)
+        }
+
+        val rem = total - fullSegs
+        if (fullSegs < segments && rem > 0.001f) {
+            val c0 = cosTable[fullSegs]
+            val s0 = sinTable[fullSegs]
+            val endAngle = (PI * 0.5) - (2.0 * PI * clamped.toDouble())
+            val c1 = cos(endAngle).toFloat()
+            val s1 = sin(endAngle).toFloat()
+            val ix0 = cx + c0 * innerR
+            val iy0 = cy + s0 * innerR
+            val ox0 = cx + c0 * outerR
+            val oy0 = cy + s0 * outerR
+            val ix1 = cx + c1 * innerR
+            val iy1 = cy + s1 * innerR
+            val ox1 = cx + c1 * outerR
+            val oy1 = cy + s1 * outerR
+            shapes.triangle(ix0, iy0, ox0, oy0, ox1, oy1)
+            shapes.triangle(ix0, iy0, ox1, oy1, ix1, iy1)
+        }
     }
 
     private fun drawToroidalSprite(
