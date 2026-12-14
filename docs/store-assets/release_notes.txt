@@ -1,3 +1,3 @@
-What's new in 1.0.1 (2):
-- Renamed to Meteor Blasters across launcher icon, title screen, settings, about modal, and store listing
-- Updated feature graphic and title, settings, and about screenshots
+Meteor Blasters v1.0.2:
+- Redesigned adaptive launcher, splash, and Play Store app icon
+- Replaced Fire and Shield button text with crisp vector icons
