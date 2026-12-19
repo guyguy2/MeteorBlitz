@@ -1,5 +1,7 @@
 Meteor Blasters brings classic 1979 vector-era space combat and 16-bit Amiga arcade action together in a fast, zero-G toroidal arena shooter built for Android.
 
+100% offline-first and ad-free - no ads, no accounts, and no internet required.
+
 Coast across seamless wrap-around starfields, shatter elemental asteroid fields, deflect incoming threats with your energy shield, and survive escalating waves of saucers, mine layers, and multi-phase sector bosses.
 
 TWO DISTINCT ARCADE MODES
