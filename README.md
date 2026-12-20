@@ -1,5 +1,7 @@
 # Meteor Blasters
 
+> Play display name: **Meteor Blasters** (repo: `meteor-blitz`, package: `com.happypuppy.meteorblitz`).
+
 A 16-bit libGDX (Kotlin) spiritual successor to Atari's 1979 *Asteroids* and 1981 *Asteroids Deluxe*, Amiga *Blasteroids* / *Stardust* / *Super Stardust*, and PC *Comet Busters!*, featuring both **SUPER BLITZ** and **CLASSIC 1979** arcade modes.
 
 ## Gameplay & Arcade Heritage
