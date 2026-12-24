@@ -718,8 +718,12 @@ class AstroHudAndModals(
         setCloseHit = HitRect(card.x + 24f + 210f + 12f, card.y + 22f, 210f, 48f)
 
         GameUiPrimitives.drawModalBackdropAndCard(shapes, leftX, bottomY, worldW, worldH, card, GameUiPalette.ACCENT_PRIMARY)
+        val trustPillW = cardW - 56f
+        val trustPillH = 30f
+        val trustPillY = card.y + 136f - trustPillH * 0.5f
         GameUiPrimitives.enableAlphaBlend()
         shapes.begin(ShapeRenderer.ShapeType.Filled)
+        GameUiPrimitives.drawRoundedRectFilled(shapes, centerX - trustPillW * 0.5f, trustPillY, trustPillW, trustPillH, 15f, GameUiPalette.SURFACE_ELEVATED)
         GameUiPrimitives.drawButtonFilled(shapes, aboutRateHit, GameUiPalette.SURFACE_ELEVATED, GameUiPalette.ACCENT_WARN, 12f)
         GameUiPrimitives.drawButtonFilled(shapes, setCloseHit, GameUiPalette.ACCENT_PRIMARY, null, 12f)
         shapes.end()
@@ -729,8 +733,17 @@ class AstroHudAndModals(
         val logoH = logoW * (sprites.happyPuppyLogo.height.toFloat() / sprites.happyPuppyLogo.width.toFloat().coerceAtLeast(1f))
         batch.draw(sprites.happyPuppyLogo, centerX - logoW * 0.5f, card.y + cardH - 18f - logoH, logoW, logoH)
         GameUiPrimitives.drawCenteredText(batch, font, layout, "METEOR BLASTERS", centerX, card.y + 206f, 0.88f, GameUiPalette.TEXT_PRIMARY)
-        GameUiPrimitives.drawCenteredText(batch, font, layout, "v${buildInfo.versionName} (${buildInfo.versionCode})  -  HappyPuppyApps", centerX, card.y + 170f, 0.54f, GameUiPalette.ACCENT_PRIMARY)
-        GameUiPrimitives.drawCenteredText(batch, font, layout, "OFFLINE-FIRST  -  NO DATA COLLECTED", centerX, card.y + 136f, 0.52f, GameUiPalette.ACCENT_SUCCESS)
+        val versionText = "v${buildInfo.versionName} (${buildInfo.versionCode})  -  Happy Puppy Apps"
+        font.data.setScale(0.52f)
+        layout.setText(font, versionText)
+        val versionScale = if (layout.width > cardW - 48f && layout.width > 0f) 0.52f * ((cardW - 48f) / layout.width) else 0.52f
+        GameUiPrimitives.drawCenteredText(batch, font, layout, versionText, centerX, card.y + 170f, versionScale, GameUiPalette.ACCENT_PRIMARY)
+        val trustText = "OFFLINE - AD-FREE - NO DATA COLLECTED"
+        val trustMaxW = trustPillW - 24f
+        font.data.setScale(0.48f)
+        layout.setText(font, trustText)
+        val trustScale = if (layout.width > trustMaxW && layout.width > 0f) 0.48f * (trustMaxW / layout.width) else 0.48f
+        GameUiPrimitives.drawCenteredText(batch, font, layout, trustText, centerX, card.y + 136f, trustScale, GameUiPalette.ACCENT_SUCCESS)
         GameUiPrimitives.drawCenteredText(batch, font, layout, "MIT LICENSE  -  16-BIT ARCADE TRIBUTE", centerX, card.y + 104f, 0.48f, GameUiPalette.TEXT_SECONDARY)
         GameUiPrimitives.drawCenteredText(batch, font, layout, "RATE ON PLAY", aboutRateHit.x + aboutRateHit.w * 0.5f, aboutRateHit.y + aboutRateHit.h * 0.5f, 0.66f, GameUiPalette.ACCENT_WARN)
         GameUiPrimitives.drawCenteredText(batch, font, layout, "CLOSE", setCloseHit.x + setCloseHit.w * 0.5f, setCloseHit.y + setCloseHit.h * 0.5f, 0.76f, GameUiPalette.BG_CANVAS)
