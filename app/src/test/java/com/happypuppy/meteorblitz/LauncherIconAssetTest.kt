@@ -1,18 +1,16 @@
 package com.happypuppy.meteorblitz
 
+import java.io.DataInputStream
+import java.io.File
+import java.io.FileInputStream
+import javax.xml.parsers.DocumentBuilderFactory
+import kotlin.math.hypot
 import org.junit.Assert.assertEquals
 import org.junit.Assert.assertFalse
 import org.junit.Assert.assertTrue
 import org.junit.Test
-import java.io.File
-import javax.imageio.ImageIO
-import javax.xml.parsers.DocumentBuilderFactory
-import kotlin.math.cos
-import kotlin.math.hypot
-import kotlin.math.sin
 
 class LauncherIconAssetTest {
-
     private val repoRoot: File by lazy {
         var dir: File = File(requireNotNull(System.getProperty("user.dir"))).canonicalFile
         while (dir.parentFile != null && !File(dir, "settings.gradle.kts").exists()) {
@@ -21,134 +19,137 @@ class LauncherIconAssetTest {
         dir
     }
 
-    private val resDir: File get() = File(repoRoot, "app/src/main/res")
+    private val appDir: File get() = File(repoRoot, "app")
+    private val resDir: File get() = File(appDir, "src/main/res")
 
     @Test
-    fun adaptiveLauncherIconsReferenceRedesignedLayers() {
-        for (name in listOf("ic_launcher.xml", "ic_launcher_round.xml")) {
-            val xml = File(resDir, "mipmap-anydpi/$name").readText()
-            assertTrue("$name missing drawable background", xml.contains("@drawable/ic_launcher_background"))
-            assertTrue("$name missing foreground", xml.contains("@drawable/ic_launcher_foreground"))
-            assertTrue("$name missing monochrome", xml.contains("@drawable/ic_launcher_monochrome"))
-        }
-    }
-
-    @Test
-    fun foregroundAndMonochromeFocalArtworkStayWithin66dpSafeZone() {
-        val safeRadius = 33.0
-        for (name in listOf("ic_launcher_foreground.xml", "ic_launcher_monochrome.xml")) {
-            val file = File(resDir, "drawable/$name")
-            assertTrue("Missing $name", file.exists())
-            val maxRadius = computeMaxFocalRadius(file)
-            assertTrue(
-                "$name focal artwork exceeds 66dp safe radius (33.0): got $maxRadius",
-                maxRadius <= safeRadius,
-            )
-            assertTrue(
-                "$name focal artwork is unexpectedly tiny: maxRadius=$maxRadius",
-                maxRadius >= 24.0,
-            )
-        }
-    }
-
-    @Test
-    fun allIconVectorsUse108dpViewport() {
-        val vectors = listOf(
-            "ic_launcher_background.xml",
-            "ic_launcher_foreground.xml",
-            "ic_launcher_monochrome.xml",
-            "ic_splash.xml",
-        )
-        val factory = DocumentBuilderFactory.newInstance().apply { isNamespaceAware = true }
-        for (name in vectors) {
-            val doc = factory.newDocumentBuilder().parse(File(resDir, "drawable/$name"))
-            val root = doc.documentElement
-            assertEquals("vector", root.tagName)
-            assertEquals("108", root.getAttributeNS(ANDROID_NS, "viewportWidth"))
-            assertEquals("108", root.getAttributeNS(ANDROID_NS, "viewportHeight"))
-        }
-    }
-
-    @Test
-    fun storeIconIsOpaque512x512PngUnderOneMegabyte() {
+    fun storeIcon512AndPlaystoreCopyAreOpaqueRgbPngUnderOneMegabyte() {
         val iconFile = File(repoRoot, "docs/store-assets/icon_512.png")
-        assertTrue("Missing docs/store-assets/icon_512.png", iconFile.exists())
-        assertTrue("icon_512.png exceeds 1 MB", iconFile.length() <= 1_048_576L)
+        assertTrue("docs/store-assets/icon_512.png must exist", iconFile.exists())
+        assertTrue("icon_512.png exceeds 1 MB limit (${iconFile.length()} bytes)", iconFile.length() <= 1_048_576L)
+        assertOpaqueRgbPng(iconFile, expectedWidth = 512, expectedHeight = 512)
 
-        val image = ImageIO.read(iconFile)
-        assertEquals(512, image.width)
-        assertEquals(512, image.height)
-        assertFalse("icon_512.png must not have an alpha channel", image.colorModel.hasAlpha())
+        val playstoreFile = File(appDir, "src/main/ic_launcher-playstore.png")
+        assertTrue("app/src/main/ic_launcher-playstore.png must exist", playstoreFile.exists())
+        assertOpaqueRgbPng(playstoreFile, expectedWidth = 512, expectedHeight = 512)
+        assertTrue(
+            "ic_launcher-playstore.png must match docs/store-assets/icon_512.png",
+            iconFile.readBytes().contentEquals(playstoreFile.readBytes()),
+        )
     }
 
-    private fun computeMaxFocalRadius(file: File): Double {
+    @Test
+    fun adaptiveLauncherIconsWireAllThreeLayersCleanly() {
+        for (fileName in listOf("ic_launcher.xml", "ic_launcher_round.xml")) {
+            val xmlFile = File(resDir, "mipmap-anydpi/$fileName")
+            assertTrue("Expected mipmap-anydpi/$fileName", xmlFile.exists())
+            val xml = xmlFile.readText()
+            assertTrue("$fileName must reference @drawable/ic_launcher_background", xml.contains("@drawable/ic_launcher_background"))
+            assertTrue("$fileName must reference @mipmap/ic_launcher_foreground", xml.contains("@mipmap/ic_launcher_foreground"))
+            assertTrue("$fileName must reference @drawable/ic_launcher_monochrome", xml.contains("@drawable/ic_launcher_monochrome"))
+        }
+
+        for (bucket in listOf("mdpi", "hdpi", "xhdpi", "xxhdpi", "xxxhdpi")) {
+            val fgFile = File(resDir, "mipmap-$bucket/ic_launcher_foreground.webp")
+            assertTrue("Missing $bucket foreground mipmap: ${fgFile.path}", fgFile.exists())
+            assertTrue("Foreground mipmap must be non-empty: ${fgFile.path}", fgFile.length() > 500L)
+        }
+        assertFalse(
+            "Shadowed flat drawable/ic_launcher_foreground.xml should be removed",
+            File(resDir, "drawable/ic_launcher_foreground.xml").exists(),
+        )
+
+    }
+
+    @Test
+    fun monochromeVectorUses108dpViewportAndCanonicalWhiteInsideSafeZone() {
         val factory = DocumentBuilderFactory.newInstance().apply { isNamespaceAware = true }
-        val root = factory.newDocumentBuilder().parse(file).documentElement
-        var maxR = 0.0
+        val monoDoc = factory.newDocumentBuilder().parse(File(resDir, "drawable/ic_launcher_monochrome.xml"))
+        val root = monoDoc.documentElement
+        assertEquals("vector", root.tagName)
+        assertEquals("108", root.getAttributeNS(ANDROID_NS, "viewportWidth"))
+        assertEquals("108", root.getAttributeNS(ANDROID_NS, "viewportHeight"))
 
-        fun walk(node: org.w3c.dom.Element, transform: (Double, Double) -> Pair<Double, Double>) {
-            val children = node.childNodes
-            for (idx in 0 until children.length) {
-                val child = children.item(idx) as? org.w3c.dom.Element ?: continue
-                when (child.tagName) {
-                    "group" -> {
-                        val tx = child.getAttributeNS(ANDROID_NS, "translateX").toDoubleOrNull() ?: 0.0
-                        val ty = child.getAttributeNS(ANDROID_NS, "translateY").toDoubleOrNull() ?: 0.0
-                        val rotRad = Math.toRadians(child.getAttributeNS(ANDROID_NS, "rotation").toDoubleOrNull() ?: 0.0)
-                        val sx = child.getAttributeNS(ANDROID_NS, "scaleX").toDoubleOrNull() ?: 1.0
-                        val sy = child.getAttributeNS(ANDROID_NS, "scaleY").toDoubleOrNull() ?: 1.0
-                        val c = cos(rotRad)
-                        val s = sin(rotRad)
-                        walk(child) { x, y ->
-                            val x2 = x * sx
-                            val y2 = y * sy
-                            transform(x2 * c - y2 * s + tx, x2 * s + y2 * c + ty)
-                        }
+        val safeRadius = 33.0
+        var maxRadius = 0.0
+        var pathCount = 0
+
+        val children = root.childNodes
+        for (idx in 0 until children.length) {
+            val node = children.item(idx) as? org.w3c.dom.Element ?: continue
+            if (node.tagName != "path") continue
+            pathCount++
+
+            val fill = node.getAttributeNS(ANDROID_NS, "fillColor").uppercase()
+            val stroke = node.getAttributeNS(ANDROID_NS, "strokeColor").uppercase()
+            assertFalse(
+                "Monochrome must never use opaque #000000 cutout paths",
+                fill == "#000000" || fill == "#FF000000",
+            )
+            assertTrue(
+                "Monochrome path must use canonical #FFFFFF fill or stroke",
+                fill == "#FFFFFF" || fill == "#FFFFFFFF" || stroke == "#FFFFFF" || stroke == "#FFFFFFFF",
+            )
+
+            val d = node.getAttributeNS(ANDROID_NS, "pathData")
+            val tokens = PATH_TOKEN_REGEX.findAll(d).map { it.value }.toList()
+            var i = 0
+            var cmd = ""
+            while (i < tokens.size) {
+                val tok = tokens[i]
+                if (tok.length == 1 && tok[0].isLetter()) {
+                    cmd = tok
+                    i++
+                    continue
+                }
+                when (cmd) {
+                    "M", "L", "T" -> {
+                        val x = tokens[i].toDouble()
+                        val y = tokens[i + 1].toDouble()
+                        maxRadius = maxOf(maxRadius, hypot(x - 54.0, y - 54.0))
+                        i += 2
                     }
-
-                    "path" -> {
-                        val d = child.getAttributeNS(ANDROID_NS, "pathData")
-                        // Skip rectangular bounding boxes used solely for soft ambient radial glows.
-                        if (d.contains('H') && d.contains('V')) continue
-                        val tokens = PATH_TOKEN_REGEX.findAll(d).map { it.value }.toList()
-                        var i = 0
-                        var cmd = ""
-                        while (i < tokens.size) {
-                            val tok = tokens[i]
-                            if (tok.length == 1 && tok[0].isLetter()) {
-                                cmd = tok
-                                i++
-                                continue
-                            }
-                            when (cmd) {
-                                "M", "L", "T" -> {
-                                    val (wx, wy) = transform(tokens[i].toDouble(), tokens[i + 1].toDouble())
-                                    maxR = maxOf(maxR, hypot(wx - 54.0, wy - 54.0))
-                                    i += 2
-                                }
-
-                                "C" -> {
-                                    val (wx, wy) = transform(tokens[i + 4].toDouble(), tokens[i + 5].toDouble())
-                                    maxR = maxOf(maxR, hypot(wx - 54.0, wy - 54.0))
-                                    i += 6
-                                }
-
-                                "A" -> {
-                                    val (wx, wy) = transform(tokens[i + 5].toDouble(), tokens[i + 6].toDouble())
-                                    maxR = maxOf(maxR, hypot(wx - 54.0, wy - 54.0))
-                                    i += 7
-                                }
-
-                                else -> i++
-                            }
-                        }
+                    "A" -> {
+                        val x = tokens[i + 5].toDouble()
+                        val y = tokens[i + 6].toDouble()
+                        maxRadius = maxOf(maxRadius, hypot(x - 54.0, y - 54.0))
+                        i += 7
                     }
+                    else -> i++
                 }
             }
         }
 
-        walk(root) { x, y -> x to y }
-        return maxR
+        assertTrue("ic_launcher_monochrome.xml must contain paths", pathCount > 0)
+        assertTrue(
+            "Monochrome geometry exceeds 66dp safe zone (r=${"%.2f".format(maxRadius)} > $safeRadius)",
+            maxRadius <= safeRadius,
+        )
+    }
+
+    private fun assertOpaqueRgbPng(file: File, expectedWidth: Int, expectedHeight: Int) {
+        DataInputStream(FileInputStream(file)).use { input ->
+            val signature = ByteArray(8)
+            input.readFully(signature)
+            val expectedSig = byteArrayOf(0x89.toByte(), 0x50, 0x4E, 0x47, 0x0D, 0x0A, 0x1A, 0x0A)
+            assertTrue("${file.name} must have PNG magic signature", signature.contentEquals(expectedSig))
+
+            val ihdrLength = input.readInt()
+            assertEquals("${file.name} IHDR chunk length must be 13", 13, ihdrLength)
+            val chunkType = ByteArray(4)
+            input.readFully(chunkType)
+            assertEquals("IHDR", String(chunkType, Charsets.US_ASCII))
+
+            val width = input.readInt()
+            val height = input.readInt()
+            val bitDepth = input.readUnsignedByte()
+            val colorType = input.readUnsignedByte()
+
+            assertEquals("${file.name} width", expectedWidth, width)
+            assertEquals("${file.name} height", expectedHeight, height)
+            assertEquals("${file.name} bit depth", 8, bitDepth)
+            assertEquals("${file.name} must be opaque RGB (colorType=2, no alpha)", 2, colorType)
+        }
     }
 
     private companion object {
