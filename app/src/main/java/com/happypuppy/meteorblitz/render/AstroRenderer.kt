@@ -21,6 +21,7 @@ import com.happypuppy.meteorblitz.sim.SimEvent
 import com.happypuppy.meteorblitz.sim.ToroidalMath
 import com.happypuppy.meteorblitz.sim.WarpEntityKind
 import com.happypuppy.meteorblitz.ui.ActionButtonIconSpec
+import com.happypuppy.meteorblitz.ui.AstroUiIcons
 import com.happypuppy.meteorblitz.ui.GameUiPalette
 import com.happypuppy.meteorblitz.ui.GameUiPrimitives
 import com.happypuppy.meteorblitz.ui.RgbaColor
@@ -522,13 +523,20 @@ class AstroRenderer(
             shapes.color = tmpColor.set(0.13f, 0.83f, 0.93f, if (input.stickPointerId != -1) 0.58f else 0.30f)
             shapes.circle(input.stickKnobX, input.stickKnobY, 24f, 22)
         } else {
-            // Classic Rotate Left / Rotate Right + Thrust button.
+            // Classic Rotate Left / Rotate Right + Thrust button (vector arrows & thruster flame).
             GameUiPrimitives.drawButtonFilled(
                 shapes,
                 input.rotLeftRect,
                 tmpColor.set(0.11f, 0.16f, 0.28f, if (input.simInput.rotateLeft) 0.78f else 0.48f),
                 GameUiPalette.BORDER_SUBTLE,
                 12f,
+            )
+            AstroUiIcons.drawLeftArrowIcon(
+                shapes = shapes,
+                cx = input.rotLeftRect.x + input.rotLeftRect.w * 0.5f,
+                cy = input.rotLeftRect.y + input.rotLeftRect.h * 0.5f,
+                color = if (input.simInput.rotateLeft) GameUiPalette.ACCENT_PRIMARY else GameUiPalette.TEXT_PRIMARY,
+                scale = 1.0f,
             )
             GameUiPrimitives.drawButtonFilled(
                 shapes,
@@ -537,8 +545,32 @@ class AstroRenderer(
                 GameUiPalette.BORDER_SUBTLE,
                 12f,
             )
+            AstroUiIcons.drawRightArrowIcon(
+                shapes = shapes,
+                cx = input.rotRightRect.x + input.rotRightRect.w * 0.5f,
+                cy = input.rotRightRect.y + input.rotRightRect.h * 0.5f,
+                color = if (input.simInput.rotateRight) GameUiPalette.ACCENT_PRIMARY else GameUiPalette.TEXT_PRIMARY,
+                scale = 1.0f,
+            )
             shapes.color = tmpColor.set(0.96f, 0.62f, 0.04f, if (input.simInput.thrustHeld) 0.65f else 0.32f)
             shapes.circle(input.classicThrustBtn.cx, input.classicThrustBtn.cy, input.classicThrustBtn.radius, 24)
+            shapes.color = tmpColor.set(0.96f, 0.62f, 0.04f, if (input.simInput.thrustHeld) 0.96f else 0.72f)
+            drawRingArc(
+                shapes,
+                input.classicThrustBtn.cx,
+                input.classicThrustBtn.cy,
+                input.classicThrustBtn.radius - ActionButtonIconSpec.BUTTON_RIM_THICKNESS,
+                input.classicThrustBtn.radius,
+                1f,
+            )
+            AstroUiIcons.drawThrusterIcon(
+                shapes = shapes,
+                cx = input.classicThrustBtn.cx,
+                cy = input.classicThrustBtn.cy,
+                outerColor = GameUiPalette.TEXT_PRIMARY,
+                coreColor = GameUiPalette.ACCENT_WARN,
+                scale = 1.08f,
+            )
         }
 
         // Fire button with high-contrast crosshair / reticle icon.
@@ -601,30 +633,42 @@ class AstroRenderer(
             )
         }
 
-        // Nova button (only when charges > 0 in Super Blitz).
+        // Nova button (only when charges > 0 in Super Blitz) with starburst EMP icon.
         val showNova = sim.mode == GameMode.SUPER_BLASTER && sim.ship.novaBombs > 0
         if (showNova) {
             shapes.color = tmpColor.set(0.96f, 0.62f, 0.04f, 0.45f)
             shapes.circle(input.novaBtn.cx, input.novaBtn.cy, input.novaBtn.radius, 22)
+            shapes.color = tmpColor.set(0.96f, 0.62f, 0.04f, 0.88f)
+            drawRingArc(
+                shapes,
+                input.novaBtn.cx,
+                input.novaBtn.cy,
+                input.novaBtn.radius - ActionButtonIconSpec.BUTTON_RIM_THICKNESS,
+                input.novaBtn.radius,
+                1f,
+            )
+            AstroUiIcons.drawNovaStarburstIcon(
+                shapes = shapes,
+                cx = input.novaBtn.cx,
+                cy = input.novaBtn.cy + 7.5f,
+                outerColor = GameUiPalette.TEXT_PRIMARY,
+                coreColor = GameUiPalette.ACCENT_WARN,
+                scale = 0.72f,
+            )
         }
         shapes.end()
 
-        // Remaining text labels (Classic buttons, HYP in Classic 1979, NOVA when available).
+        // Remaining text labels (HYP in Classic 1979, compact NOVA tag below starburst).
         val utilLabel = ActionButtonIconSpec.utilityTextLabelFor(sim.mode)
-        val hasTextLabels = input.currentScheme == ControlScheme.CLASSIC_BUTTONS || utilLabel != null || showNova
+        val hasTextLabels = utilLabel != null || showNova
         if (hasTextLabels) {
             batch.begin()
-            val labelColor = tmpColor.set(0.97f, 0.98f, 0.99f, 0.88f)
-            if (input.currentScheme == ControlScheme.CLASSIC_BUTTONS) {
-                GameUiPrimitives.drawCenteredText(batch, font, layout, "<", input.rotLeftRect.x + input.rotLeftRect.w * 0.5f, input.rotLeftRect.y + input.rotLeftRect.h * 0.5f, 1.0f, labelColor)
-                GameUiPrimitives.drawCenteredText(batch, font, layout, ">", input.rotRightRect.x + input.rotRightRect.w * 0.5f, input.rotRightRect.y + input.rotRightRect.h * 0.5f, 1.0f, labelColor)
-                GameUiPrimitives.drawCenteredText(batch, font, layout, "THR", input.classicThrustBtn.cx, input.classicThrustBtn.cy, 0.68f, labelColor)
-            }
+            val labelColor = tmpColor.set(0.97f, 0.98f, 0.99f, 0.92f)
             if (utilLabel != null) {
                 GameUiPrimitives.drawCenteredText(batch, font, layout, utilLabel, input.utilityBtn.cx, input.utilityBtn.cy, 0.66f, labelColor)
             }
             if (showNova) {
-                GameUiPrimitives.drawCenteredText(batch, font, layout, "NOVA", input.novaBtn.cx, input.novaBtn.cy, 0.58f, labelColor)
+                GameUiPrimitives.drawCenteredText(batch, font, layout, "NOVA", input.novaBtn.cx, input.novaBtn.cy - 9.5f, 0.34f, labelColor)
             }
             batch.end()
         }
