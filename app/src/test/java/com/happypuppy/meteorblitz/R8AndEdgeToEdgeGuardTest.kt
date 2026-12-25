@@ -68,4 +68,43 @@ class R8AndEdgeToEdgeGuardTest {
             !stylesV35Xml.contains("android:navigationBarColor"),
         )
     }
+
+    @Test
+    fun manifestDeclaresGameCategoryAndLargeScreenConfigChanges() {
+        val manifestFile = File(resolveAppDir(), "src/main/AndroidManifest.xml")
+        assertTrue("AndroidManifest.xml must exist", manifestFile.exists())
+        val manifest = manifestFile.readText()
+
+        assertTrue(
+            "AndroidManifest.xml must declare android:appCategory=\"game\" for Android 16 large-screen orientation lock",
+            manifest.contains("android:appCategory=\"game\""),
+        )
+        assertTrue(
+            "AndroidLauncher configChanges must include smallestScreenSize",
+            manifest.contains("smallestScreenSize"),
+        )
+        assertTrue(
+            "AndroidLauncher configChanges must include density",
+            manifest.contains("density"),
+        )
+    }
+
+    @Test
+    fun androidLauncherCachesSystemReducedMotionInsteadOfPollingPerFrame() {
+        val launcherFile = File(
+            resolveAppDir(),
+            "src/main/java/com/happypuppy/meteorblitz/AndroidLauncher.kt",
+        )
+        assertTrue("AndroidLauncher.kt must exist", launcherFile.exists())
+        val source = launcherFile.readText()
+
+        assertTrue(
+            "AndroidLauncher must not pass ::readSystemReducedMotion directly as per-frame provider",
+            !source.contains("systemReducedMotionProvider = ::readSystemReducedMotion"),
+        )
+        assertTrue(
+            "AndroidLauncher must cache system reduced motion in a @Volatile field",
+            source.contains("cachedSystemReducedMotion"),
+        )
+    }
 }

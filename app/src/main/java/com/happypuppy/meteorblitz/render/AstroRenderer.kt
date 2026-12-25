@@ -21,6 +21,7 @@ import com.happypuppy.meteorblitz.sim.SimEvent
 import com.happypuppy.meteorblitz.sim.ToroidalMath
 import com.happypuppy.meteorblitz.sim.WarpEntityKind
 import com.happypuppy.meteorblitz.ui.ActionButtonIconSpec
+import com.happypuppy.meteorblitz.ui.AstroLayoutMath
 import com.happypuppy.meteorblitz.ui.AstroUiIcons
 import com.happypuppy.meteorblitz.ui.GameUiPalette
 import com.happypuppy.meteorblitz.ui.GameUiPrimitives
@@ -79,6 +80,19 @@ class AstroRenderer(
     private var elapsed = 0f
     var trauma = 0f
         private set
+    var shakeOffsetX = 0f
+        private set
+    var shakeOffsetY = 0f
+        private set
+
+    fun clearFx() {
+        for (i in particles.indices) particles[i].active = false
+        for (i in explosions.indices) explosions[i].active = false
+        for (i in popups.indices) popups[i].active = false
+        trauma = 0f
+        shakeOffsetX = 0f
+        shakeOffsetY = 0f
+    }
 
     fun triggerTrauma(amount: Float, reducedMotion: Boolean) {
         if (reducedMotion) return
@@ -188,12 +202,9 @@ class AstroRenderer(
         }
     }
 
-    fun computeCameraShakeOffset(reducedMotion: Boolean): Pair<Float, Float> {
-        if (reducedMotion || trauma <= 0.01f) return 0f to 0f
-        val mag = trauma * trauma * 8.5f
-        val sx = sin(elapsed * 53f) * mag
-        val sy = sin(elapsed * 67f + 1.1f) * mag
-        return sx to sy
+    fun updateCameraShake(reducedMotion: Boolean, frozen: Boolean) {
+        shakeOffsetX = AstroLayoutMath.computeShakeX(trauma, elapsed, reducedMotion, frozen)
+        shakeOffsetY = AstroLayoutMath.computeShakeY(trauma, elapsed, reducedMotion, frozen)
     }
 
     fun renderWorld(
@@ -201,9 +212,7 @@ class AstroRenderer(
         batch: SpriteBatch,
         shapes: ShapeRenderer,
         sim: AstroSimulation,
-        input: AstroInputController,
         reducedMotion: Boolean,
-        showControls: Boolean,
     ) {
         val leftX = viewport.camera.position.x - viewport.worldWidth * 0.5f
         val bottomY = viewport.camera.position.y - viewport.worldHeight * 0.5f
@@ -255,11 +264,6 @@ class AstroRenderer(
         if (clipped) {
             ScissorStack.popScissors()
         }
-
-        // 5. Touch controls overlay during active gameplay.
-        if (showControls && (sim.phase == GamePhase.PLAYING || sim.phase == GamePhase.WARP_TUNNEL)) {
-            renderTouchControls(batch, shapes, input, sim)
-        }
     }
 
     private fun drawArenaBoundaryMarkers(shapes: ShapeRenderer, leftX: Float, worldW: Float) {
@@ -268,19 +272,22 @@ class AstroRenderer(
         // Dark subtle wing tint outside the 960 toroidal playfield on ultra-wide displays.
         if (leftX < -1f) {
             val wingW = -leftX
-            shapes.color = Color(0.02f, 0.04f, 0.08f, 0.36f)
+            tmpColor.set(0.02f, 0.04f, 0.08f, 0.36f)
+            shapes.color = tmpColor
             shapes.rect(leftX, 0f, wingW, ToroidalMath.ARENA_H)
             shapes.rect(ToroidalMath.ARENA_W, 0f, wingW, ToroidalMath.ARENA_H)
         }
         shapes.end()
 
         shapes.begin(ShapeRenderer.ShapeType.Line)
-        shapes.color = Color(0.13f, 0.83f, 0.93f, 0.24f)
+        tmpColor.set(0.13f, 0.83f, 0.93f, 0.24f)
+        shapes.color = tmpColor
         shapes.line(0f, 0f, 0f, ToroidalMath.ARENA_H)
         shapes.line(ToroidalMath.ARENA_W, 0f, ToroidalMath.ARENA_W, ToroidalMath.ARENA_H)
         // Corner wrap ticks.
         val tick = 18f
-        shapes.color = Color(0.13f, 0.83f, 0.93f, 0.55f)
+        tmpColor.set(0.13f, 0.83f, 0.93f, 0.55f)
+        shapes.color = tmpColor
         shapes.line(0f, 2f, tick, 2f)
         shapes.line(ToroidalMath.ARENA_W - tick, 2f, ToroidalMath.ARENA_W, 2f)
         shapes.line(0f, ToroidalMath.ARENA_H - 2f, tick, ToroidalMath.ARENA_H - 2f)
@@ -498,21 +505,22 @@ class AstroRenderer(
         if (sim.novaWave.active) {
             val alpha = (1f - sim.novaWave.elapsed / sim.novaWave.duration).coerceIn(0f, 1f)
             shapes.begin(ShapeRenderer.ShapeType.Line)
-            shapes.color = Color(0.13f, 0.83f, 0.93f, alpha)
+            tmpColor.set(0.13f, 0.83f, 0.93f, alpha)
+            shapes.color = tmpColor
             shapes.circle(sim.novaWave.x, sim.novaWave.y, sim.novaWave.radius, 48)
-            shapes.color = Color(0.96f, 0.62f, 0.04f, alpha * 0.85f)
+            tmpColor.set(0.96f, 0.62f, 0.04f, alpha * 0.85f)
+            shapes.color = tmpColor
             shapes.circle(sim.novaWave.x, sim.novaWave.y, sim.novaWave.radius * 0.88f, 48)
             shapes.end()
         }
     }
 
-    private fun renderTouchControls(
+    fun renderTouchControls(
         batch: SpriteBatch,
         shapes: ShapeRenderer,
         input: AstroInputController,
         sim: AstroSimulation,
     ) {
-        input.updateLayoutBounds()
         GameUiPrimitives.enableAlphaBlend()
         shapes.begin(ShapeRenderer.ShapeType.Filled)
 
@@ -650,10 +658,10 @@ class AstroRenderer(
             AstroUiIcons.drawNovaStarburstIcon(
                 shapes = shapes,
                 cx = input.novaBtn.cx,
-                cy = input.novaBtn.cy + 7.5f,
+                cy = input.novaBtn.cy + 8.5f,
                 outerColor = GameUiPalette.TEXT_PRIMARY,
                 coreColor = GameUiPalette.ACCENT_WARN,
-                scale = 0.72f,
+                scale = 0.78f,
             )
         }
         shapes.end()
@@ -668,7 +676,7 @@ class AstroRenderer(
                 GameUiPrimitives.drawCenteredText(batch, font, layout, utilLabel, input.utilityBtn.cx, input.utilityBtn.cy, 0.66f, labelColor)
             }
             if (showNova) {
-                GameUiPrimitives.drawCenteredText(batch, font, layout, "NOVA", input.novaBtn.cx, input.novaBtn.cy - 9.5f, 0.34f, labelColor)
+                GameUiPrimitives.drawCenteredText(batch, font, layout, "NOVA", input.novaBtn.cx, input.novaBtn.cy - 11.0f, 0.36f, labelColor)
             }
             batch.end()
         }
@@ -845,20 +853,25 @@ class AstroRenderer(
         h: Float,
         angleDeg: Float,
     ) {
-        val margin = maxOf(w, h) * 0.6f
-        val xOffsets = when {
-            x < margin -> floatArrayOf(0f, ToroidalMath.ARENA_W)
-            x > ToroidalMath.ARENA_W - margin -> floatArrayOf(0f, -ToroidalMath.ARENA_W)
-            else -> floatArrayOf(0f)
+        val margin = AstroLayoutMath.toroidalWrapMargin(tex.width, tex.height, h)
+        val ox2 = when {
+            x < margin -> ToroidalMath.ARENA_W
+            x > ToroidalMath.ARENA_W - margin -> -ToroidalMath.ARENA_W
+            else -> 0f
         }
-        val yOffsets = when {
-            y < margin -> floatArrayOf(0f, ToroidalMath.ARENA_H)
-            y > ToroidalMath.ARENA_H - margin -> floatArrayOf(0f, -ToroidalMath.ARENA_H)
-            else -> floatArrayOf(0f)
+        val oy2 = when {
+            y < margin -> ToroidalMath.ARENA_H
+            y > ToroidalMath.ARENA_H - margin -> -ToroidalMath.ARENA_H
+            else -> 0f
         }
-        for (ox in xOffsets) {
-            for (oy in yOffsets) {
-                drawCenteredSprite(batch, tex, x + ox, y + oy, w, h, angleDeg)
+        drawCenteredSprite(batch, tex, x, y, w, h, angleDeg)
+        if (ox2 != 0f) {
+            drawCenteredSprite(batch, tex, x + ox2, y, w, h, angleDeg)
+        }
+        if (oy2 != 0f) {
+            drawCenteredSprite(batch, tex, x, y + oy2, w, h, angleDeg)
+            if (ox2 != 0f) {
+                drawCenteredSprite(batch, tex, x + ox2, y + oy2, w, h, angleDeg)
             }
         }
     }
@@ -963,9 +976,28 @@ class AstroRenderer(
                 p.life = 0f
                 p.maxLife = 0.85f
                 p.text = text
-                p.color.set(Color.valueOf(colorHex.removePrefix("#")))
+                setHexColor(p.color, colorHex)
                 return
             }
         }
+    }
+
+    private fun setHexColor(target: Color, hex: String) {
+        val start = if (hex.isNotEmpty() && hex[0] == '#') 1 else 0
+        if (hex.length - start < 6) {
+            target.set(GameUiPalette.TEXT_PRIMARY)
+            return
+        }
+        val r = (hexDigit(hex[start]) shl 4) or hexDigit(hex[start + 1])
+        val g = (hexDigit(hex[start + 2]) shl 4) or hexDigit(hex[start + 3])
+        val b = (hexDigit(hex[start + 4]) shl 4) or hexDigit(hex[start + 5])
+        target.set(r / 255f, g / 255f, b / 255f, 1f)
+    }
+
+    private fun hexDigit(c: Char): Int = when (c) {
+        in '0'..'9' -> c - '0'
+        in 'A'..'F' -> c - 'A' + 10
+        in 'a'..'f' -> c - 'a' + 10
+        else -> 0
     }
 }

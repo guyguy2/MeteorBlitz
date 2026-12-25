@@ -225,4 +225,84 @@ class SectorBossAndWarpTest {
         assertFalse(engine.sim.ship.alive)
         assertTrue(events.any { it is SimEvent.MineExplode })
     }
+
+    @Test
+    fun defeatingBossWhileEnemyProjectilesAreActiveDoesNotThrowAndClearsHazards() {
+        val engine = AstroEngine(815L)
+        engine.sim.startNewMission(GameMode.SUPER_BLASTER, startSector = 1, startWave = 4)
+        val boss = engine.sim.boss!!
+        boss.hp = 1
+
+        // Add active enemy projectiles in flight (reproduces F1 ConcurrentModificationException).
+        engine.sim.projectiles.add(
+            ProjectileEntity(
+                id = 4001, x = 120f, y = 120f, vx = 80f, vy = 0f, angleDeg = 0f,
+                ttl = 2.0f, fromPlayer = false, damage = 1, piercing = false, isPlasma = false,
+            ),
+        )
+        engine.sim.projectiles.add(
+            ProjectileEntity(
+                id = 4002, x = 220f, y = 220f, vx = -60f, vy = 40f, angleDeg = 140f,
+                ttl = 2.0f, fromPlayer = false, damage = 1, piercing = false, isPlasma = false,
+            ),
+        )
+        // Also place an asteroid hit earlier in the same tick to verify split rocks do not leak after boss defeat.
+        engine.sim.asteroids.add(
+            AsteroidEntity(
+                id = 4003, x = 260f, y = 260f, vx = 0f, vy = 0f, angleDeg = 0f, spinDegPerSec = 0f,
+                size = RockSize.LARGE, material = RockMaterial.BASALT, hp = 1, maxHp = 1, radius = 34f,
+            ),
+        )
+        engine.sim.projectiles.add(
+            ProjectileEntity(
+                id = 4004, x = 260f, y = 260f, vx = 0f, vy = 560f, angleDeg = 90f,
+                ttl = 0.5f, fromPlayer = true, damage = 1, piercing = false, isPlasma = false,
+            ),
+        )
+        // Killing player shot onto boss core.
+        engine.sim.projectiles.add(
+            ProjectileEntity(
+                id = 4005, x = boss.x, y = boss.y, vx = 0f, vy = 560f, angleDeg = 90f,
+                ttl = 0.5f, fromPlayer = true, damage = 2, piercing = false, isPlasma = false,
+            ),
+        )
+
+        engine.stepSingleTick(InputState())
+        assertEquals("Boss must be null after killing blow", null, engine.sim.boss)
+        assertTrue("All enemy projectiles must be cleared on boss defeat", engine.sim.projectiles.none { !it.fromPlayer })
+        assertTrue("No stray split asteroids may survive boss defeat", engine.sim.asteroids.isEmpty())
+        assertTrue("No raiders may survive boss defeat", engine.sim.raiders.isEmpty())
+
+        repeat(60) { engine.stepSingleTick(InputState()) }
+        assertEquals(GamePhase.SECTOR_CLEAR, engine.sim.phase)
+    }
+
+    @Test
+    fun dyingOnLastLifeDuringWaveClearWindowEndsInGameOverNotSectorClear() {
+        val engine = AstroEngine(816L)
+        engine.sim.startNewMission(GameMode.SUPER_BLASTER, startSector = 1, startWave = 4)
+        engine.sim.lives = 1
+        engine.sim.boss = null
+        engine.sim.asteroids.clear()
+        engine.sim.raiders.clear()
+        engine.sim.ship.invulnTimer = 0f
+
+        // Advance waveClearDelayTimer to 45/60s (~0.74999994f), one tick shy of crossing >= 0.75f.
+        repeat(45) { engine.stepSingleTick(InputState()) }
+        assertEquals(GamePhase.PLAYING, engine.sim.phase)
+
+        // Place an armed space mine directly on the ship; on the next tick both death and wave clear threshold occur.
+        engine.sim.raiders.add(
+            RaiderEntity(
+                id = 4100, kind = RaiderKind.SPACE_MINE,
+                x = engine.sim.ship.x, y = engine.sim.ship.y,
+                vx = 0f, vy = 0f, angleDeg = 0f, radius = 11f, hp = 1,
+                fireTimer = 99f, armTimer = 0f, armed = true,
+            ),
+        )
+        engine.stepSingleTick(InputState())
+
+        assertEquals(0, engine.sim.lives)
+        assertEquals(GamePhase.GAME_OVER, engine.sim.phase)
+    }
 }

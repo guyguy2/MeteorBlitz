@@ -254,6 +254,7 @@ class AstroSimulation(seed: Long = 0xA570_B1A5_731L) {
                 events = events,
                 onOverloadDeath = { killPlayer(events) },
             )
+            if (phase != GamePhase.PLAYING) return
             WeaponAndUtilitySystem.tryFire(
                 ship = ship,
                 mode = mode,
@@ -325,6 +326,7 @@ class AstroSimulation(seed: Long = 0xA570_B1A5_731L) {
         resolveProjectileCollisions(events)
         resolveAsteroidVsRaiderCollisions(events)
         resolveShipCollisions(events)
+        if (phase != GamePhase.PLAYING) return
         resolveDropPickups(events)
 
         // 6. Check wave / sector completion.
@@ -450,6 +452,7 @@ class AstroSimulation(seed: Long = 0xA570_B1A5_731L) {
     private fun resolveProjectileCollisions(events: MutableList<SimEvent>) {
         val spawnedRocks = mutableListOf<AsteroidEntity>()
         val spawnedRaiders = mutableListOf<RaiderEntity>()
+        var bossDefeated = false
         val pIter = projectiles.iterator()
 
         while (pIter.hasNext()) {
@@ -559,8 +562,8 @@ class AstroSimulation(seed: Long = 0xA570_B1A5_731L) {
                         val shielded = activeBoss.shieldActive || BossAndWarpSystem.hasActivePylons(activeBoss)
                         if (shielded) {
                             events.add(SimEvent.FerriteClang(p.x, p.y))
-                        } else {
-                            damageBossCore(activeBoss, p.damage, events)
+                        } else if (damageBossCore(activeBoss, p.damage, events, clearEnemyProjectiles = false)) {
+                            bossDefeated = true
                         }
                         consumed = true
                     }
@@ -568,13 +571,18 @@ class AstroSimulation(seed: Long = 0xA570_B1A5_731L) {
 
                 if (consumed) {
                     pIter.remove()
+                    if (bossDefeated) break
                     continue
                 }
             }
         }
 
-        if (spawnedRocks.isNotEmpty()) asteroids.addAll(spawnedRocks)
-        if (spawnedRaiders.isNotEmpty()) raiders.addAll(spawnedRaiders)
+        if (bossDefeated) {
+            projectiles.removeAll { !it.fromPlayer }
+        } else {
+            if (spawnedRocks.isNotEmpty()) asteroids.addAll(spawnedRocks)
+            if (spawnedRaiders.isNotEmpty()) raiders.addAll(spawnedRaiders)
+        }
     }
 
     private fun destroyAsteroid(
@@ -621,8 +629,13 @@ class AstroSimulation(seed: Long = 0xA570_B1A5_731L) {
         }
     }
 
-    private fun damageBossCore(b: BossEntity, dmg: Int, events: MutableList<SimEvent>) {
-        if (b.hp <= 0) return
+    private fun damageBossCore(
+        b: BossEntity,
+        dmg: Int,
+        events: MutableList<SimEvent>,
+        clearEnemyProjectiles: Boolean = true,
+    ): Boolean {
+        if (b.hp <= 0) return false
         b.hp = (b.hp - dmg).coerceAtLeast(0)
         b.hitFlashTimer = 0.14f
         events.add(SimEvent.BossHit(b.x, b.y))
@@ -633,8 +646,12 @@ class AstroSimulation(seed: Long = 0xA570_B1A5_731L) {
             boss = null
             asteroids.clear()
             raiders.clear()
-            projectiles.removeAll { !it.fromPlayer }
+            if (clearEnemyProjectiles) {
+                projectiles.removeAll { !it.fromPlayer }
+            }
+            return true
         }
+        return false
     }
 
     private fun resolveAsteroidVsRaiderCollisions(events: MutableList<SimEvent>) {
@@ -784,6 +801,7 @@ class AstroSimulation(seed: Long = 0xA570_B1A5_731L) {
     }
 
     private fun checkWaveProgress(dt: Float, events: MutableList<SimEvent>) {
+        if (phase != GamePhase.PLAYING) return
         val noBoss = boss == null
         val noHostiles = asteroids.isEmpty() && raiders.none {
             it.kind == RaiderKind.HUNTER_CLUSTER || it.kind == RaiderKind.HUNTER_DRONE ||
@@ -918,6 +936,37 @@ class AstroSimulation(seed: Long = 0xA570_B1A5_731L) {
             nextExtraLifeScore += if (mode == GameMode.CLASSIC_1979) 10_000 else 15_000
         }
     }
+
+    fun matchesHudSnapshot(s: HudSnapshot): Boolean =
+        s.mode == mode &&
+            s.phase == phase &&
+            s.score == score &&
+            s.highScore == currentHighScore() &&
+            s.superBlasterHighScore == superBlasterHighScore &&
+            s.classicHighScore == classicHighScore &&
+            s.newBest == newBestThisRun &&
+            s.lives == lives &&
+            s.sector == sector &&
+            s.sectorName == currentWaveConfig.sectorName &&
+            s.wave == wave &&
+            s.loop == loop &&
+            s.weaponTier == ship.weaponTier &&
+            s.overdriveSeconds == ship.overdriveTimer &&
+            s.shieldEnergy == ship.shieldEnergy &&
+            s.shieldLockedOut == ship.shieldLockedOut &&
+            s.hyperspaceCooldown == ship.hyperspaceCooldown &&
+            s.novaBombs == ship.novaBombs &&
+            s.comboMultiplier == ship.comboMultiplier &&
+            s.bossActive == (boss != null) &&
+            s.bossName == currentWaveConfig.bossName &&
+            s.bossHp == (boss?.hp ?: 0) &&
+            s.bossMaxHp == (boss?.maxHp ?: 0) &&
+            s.warpTimeRemaining == warpTunnel.timeRemaining &&
+            s.warpCoresCollected == warpTunnel.coresCollected &&
+            s.warpCrystalsDestroyed == warpTunnel.crystalsDestroyed &&
+            s.warpBonusScore == warpTunnel.bonusScoreEarned &&
+            s.warpNovaAwarded == warpTunnel.novaAwarded &&
+            s.highestSector == highestSector
 
     fun buildHudSnapshot(): HudSnapshot = HudSnapshot(
         mode = mode,

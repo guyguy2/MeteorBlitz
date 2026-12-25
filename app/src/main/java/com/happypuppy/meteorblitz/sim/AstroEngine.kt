@@ -23,9 +23,8 @@ class AstroEngine(seed: Long = 0xA570_B1A5_731L) {
             accumulator -= STEP
             steps += 1
         }
-        val nextSnap = sim.buildHudSnapshot()
-        if (nextSnap != lastSnapshot) {
-            lastSnapshot = nextSnap
+        if (steps > 0 && !sim.matchesHudSnapshot(lastSnapshot)) {
+            lastSnapshot = sim.buildHudSnapshot()
             hudDirty = true
         }
         return steps
@@ -34,9 +33,8 @@ class AstroEngine(seed: Long = 0xA570_B1A5_731L) {
     fun stepSingleTick(input: InputState) {
         sim.stepFixed(input, STEP, pendingEvents)
         input.clearOneShots()
-        val nextSnap = sim.buildHudSnapshot()
-        if (nextSnap != lastSnapshot) {
-            lastSnapshot = nextSnap
+        if (!sim.matchesHudSnapshot(lastSnapshot)) {
+            lastSnapshot = sim.buildHudSnapshot()
             hudDirty = true
         }
     }

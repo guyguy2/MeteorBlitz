@@ -26,11 +26,19 @@ object GameUiPalette {
 }
 
 data class HitRect(
-    val x: Float = 0f,
-    val y: Float = 0f,
-    val w: Float = 0f,
-    val h: Float = 0f,
+    var x: Float = 0f,
+    var y: Float = 0f,
+    var w: Float = 0f,
+    var h: Float = 0f,
 ) {
+    fun set(nx: Float, ny: Float, nw: Float, nh: Float): HitRect {
+        x = nx
+        y = ny
+        w = nw
+        h = nh
+        return this
+    }
+
     fun contains(px: Float, py: Float): Boolean =
         px >= x && px <= x + w && py >= y && py <= y + h
 }
@@ -116,6 +124,28 @@ object GameUiPrimitives {
         font.draw(batch, layout, centerX - layout.width * 0.5f, centerY + layout.height * 0.62f)
     }
 
+    fun drawFittedCenteredText(
+        batch: SpriteBatch,
+        font: BitmapFont,
+        layout: GlyphLayout,
+        text: String,
+        centerX: Float,
+        centerY: Float,
+        preferredScale: Float,
+        maxWidth: Float,
+        color: Color = GameUiPalette.TEXT_PRIMARY,
+    ) {
+        font.color = color
+        font.data.setScale(preferredScale)
+        layout.setText(font, text)
+        val scale = AstroLayoutMath.fittedTextScale(layout.width, preferredScale, maxWidth)
+        if (scale != preferredScale) {
+            font.data.setScale(scale)
+            layout.setText(font, text)
+        }
+        font.draw(batch, layout, centerX - layout.width * 0.5f, centerY + layout.height * 0.62f)
+    }
+
     fun drawLeftText(
         batch: SpriteBatch,
         font: BitmapFont,
@@ -129,6 +159,28 @@ object GameUiPrimitives {
         font.data.setScale(scale)
         font.color = color
         layout.setText(font, text)
+        font.draw(batch, layout, leftX, centerY + layout.height * 0.62f)
+    }
+
+    fun drawFittedLeftText(
+        batch: SpriteBatch,
+        font: BitmapFont,
+        layout: GlyphLayout,
+        text: String,
+        leftX: Float,
+        centerY: Float,
+        preferredScale: Float,
+        maxWidth: Float,
+        color: Color = GameUiPalette.TEXT_PRIMARY,
+    ) {
+        font.color = color
+        font.data.setScale(preferredScale)
+        layout.setText(font, text)
+        val scale = AstroLayoutMath.fittedTextScale(layout.width, preferredScale, maxWidth)
+        if (scale != preferredScale) {
+            font.data.setScale(scale)
+            layout.setText(font, text)
+        }
         font.draw(batch, layout, leftX, centerY + layout.height * 0.62f)
     }
 

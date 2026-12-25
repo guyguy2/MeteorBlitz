@@ -55,31 +55,66 @@ class AstroHudAndModals(
     private val buildInfo: AppBuildInfo,
 ) {
     private val layout = GlyphLayout()
+    private val tmpColor = Color()
+    private val tmpCard = HitRect()
     var subScreen: OverlaySubScreen = OverlaySubScreen.NONE
         private set
 
-    private var pauseHit = HitRect()
-    private var modeSuperHit = HitRect()
-    private var modeClassicHit = HitRect()
-    private var primaryHit = HitRect()
-    private var secondaryLeftHit = HitRect()
-    private var secondaryRightHit = HitRect()
-    private var tertiaryHit = HitRect()
+    private val pauseHit = HitRect()
+    private val pauseTouchHit = HitRect()
+    private val modeSuperHit = HitRect()
+    private val modeClassicHit = HitRect()
+    private val primaryHit = HitRect()
+    private val secondaryLeftHit = HitRect()
+    private val secondaryRightHit = HitRect()
+    private val tertiaryHit = HitRect()
 
-    // Settings / Confirm / About hit rects.
-    private var setSoundHit = HitRect()
-    private var setAudioModeHit = HitRect()
-    private var setHapticsHit = HitRect()
-    private var setControlHit = HitRect()
-    private var setAutoFireHit = HitRect()
-    private var setReducedMotionHit = HitRect()
-    private var setResetScoresHit = HitRect()
-    private var setAboutHit = HitRect()
-    private var aboutRateHit = HitRect()
-    private var setCloseHit = HitRect()
-    private var modalCloseIconHit = HitRect()
-    private var confirmCancelHit = HitRect()
-    private var confirmDoResetHit = HitRect()
+    // Settings / Confirm / About hit rects (mutated in place to keep render() allocation-free).
+    private val setSoundHit = HitRect()
+    private val setAudioModeHit = HitRect()
+    private val setHapticsHit = HitRect()
+    private val setControlHit = HitRect()
+    private val setAutoFireHit = HitRect()
+    private val setReducedMotionHit = HitRect()
+    private val setResetScoresHit = HitRect()
+    private val setAboutHit = HitRect()
+    private val aboutRateHit = HitRect()
+    private val setCloseHit = HitRect()
+    private val modalCloseIconHit = HitRect()
+    private val confirmCancelHit = HitRect()
+    private val confirmDoResetHit = HitRect()
+
+    private val settingsStandardButtons = arrayOf(
+        setSoundHit,
+        setAudioModeHit,
+        setHapticsHit,
+        setControlHit,
+        setAutoFireHit,
+        setReducedMotionHit,
+        setAboutHit,
+    )
+
+    // Cached HUD strings to eliminate per-frame string allocations.
+    private var cachedScoreVal = Int.MIN_VALUE
+    private var cachedScoreText = "SCORE 000000"
+    private var cachedHiVal = Int.MIN_VALUE
+    private var cachedHiText = "HI 000000"
+    private var cachedStagePhase: GamePhase? = null
+    private var cachedStageMode: GameMode? = null
+    private var cachedStageSector = -1
+    private var cachedStageWave = -1
+    private var cachedStageLoop = -1
+    private var cachedStageWarpSec = -1
+    private var cachedStageSectorName = ""
+    private var cachedStageText = ""
+    private var cachedLivesVal = Int.MIN_VALUE
+    private var cachedLivesText = "SHIPS 3"
+    private var cachedBadgeCombo = -1
+    private var cachedBadgeWeapon = -1
+    private var cachedBadgeText = "W1"
+    private val aboutVersionText = "v${buildInfo.versionName} (${buildInfo.versionCode})  -  Happy Puppy Apps"
+
+    fun isPauseHit(wx: Float, wy: Float): Boolean = pauseTouchHit.contains(wx, wy)
 
     fun isModalOpen(phase: GamePhase): Boolean =
         subScreen != OverlaySubScreen.NONE || (phase != GamePhase.PLAYING && phase != GamePhase.WARP_TUNNEL)
@@ -148,7 +183,7 @@ class AstroHudAndModals(
             return true
         }
 
-        if ((hud.phase == GamePhase.PLAYING || hud.phase == GamePhase.WARP_TUNNEL) && pauseHit.contains(wx, wy)) {
+        if ((hud.phase == GamePhase.PLAYING || hud.phase == GamePhase.WARP_TUNNEL) && pauseTouchHit.contains(wx, wy)) {
             listener.onPauseClicked()
             return true
         }
@@ -200,6 +235,7 @@ class AstroHudAndModals(
         settings: AstroSettings,
         splash: StartupSplashController,
         reducedMotion: Boolean,
+        safeInsets: SafeAreaInsets = SafeAreaInsets(),
     ) {
         val leftX = viewport.camera.position.x - viewport.worldWidth * 0.5f
         val bottomY = viewport.camera.position.y - viewport.worldHeight * 0.5f
@@ -213,7 +249,7 @@ class AstroHudAndModals(
 
         // 1. Always render Top HUD Bar during non-intro gameplay/modals.
         if (!splash.isActive || splash.isRevealingUnderlying) {
-            renderTopHudBar(batch, shapes, hud, leftX, worldW)
+            renderTopHudBar(batch, shapes, hud, leftX, worldW, safeInsets)
         }
 
         // 2. Render active modal / title / settings / about card.
@@ -252,11 +288,16 @@ class AstroHudAndModals(
         hud: HudSnapshot,
         leftX: Float,
         worldW: Float,
+        safeInsets: SafeAreaInsets,
     ) {
         val barY = ToroidalMath.ARENA_H
         val barH = ToroidalMath.HUD_H
         val rightX = leftX + worldW
-        pauseHit = HitRect(rightX - 66f, barY + 4f, 52f, 48f)
+        val pauseVisualX = AstroLayoutMath.hudPauseVisualX(rightX, safeInsets)
+        pauseHit.set(pauseVisualX, barY + 4f, AstroLayoutMath.HUD_PAUSE_VISUAL_W, AstroLayoutMath.HUD_PAUSE_VISUAL_H)
+        pauseTouchHit.set(pauseVisualX, AstroLayoutMath.hudPauseTouchY(), AstroLayoutMath.HUD_PAUSE_VISUAL_W, AstroLayoutMath.HUD_PAUSE_TOUCH_H)
+
+        val meterX = AstroLayoutMath.hudMeterX(leftX, worldW, safeInsets)
 
         GameUiPrimitives.enableAlphaBlend()
         shapes.begin(ShapeRenderer.ShapeType.Filled)
@@ -267,7 +308,6 @@ class AstroHudAndModals(
 
         // Shield energy bar in Super Blitz, or Hyperspace readiness bar in Classic.
         if (hud.phase != GamePhase.READY) {
-            val meterX = centerBarX(leftX, worldW)
             val meterY = barY + 10f
             val meterW = 124f
             val meterH = 11f
@@ -304,41 +344,71 @@ class AstroHudAndModals(
             }
         }
 
-        // Pause button (>= 48x48).
+        // Pause button (visual 64x48 in HUD bar, 64x64 touch target >= 48dp physical).
         GameUiPrimitives.drawButtonFilled(shapes, pauseHit, GameUiPalette.SURFACE_ELEVATED, GameUiPalette.BORDER_SUBTLE, 8f)
-        // Pause icon bars.
+        // Pause icon bars centered in 64x48 visual rect.
         shapes.color = GameUiPalette.TEXT_PRIMARY
-        shapes.rect(pauseHit.x + 18f, pauseHit.y + 15f, 5f, 18f)
-        shapes.rect(pauseHit.x + 29f, pauseHit.y + 15f, 5f, 18f)
+        shapes.rect(pauseHit.x + 24f, pauseHit.y + 15f, 5f, 18f)
+        shapes.rect(pauseHit.x + 35f, pauseHit.y + 15f, 5f, 18f)
         shapes.end()
 
         batch.begin()
-        val padL = leftX + 22f
-        val scoreStr = hud.score.toString().padStart(6, '0')
-        val hiStr = hud.highScore.toString().padStart(6, '0')
-        GameUiPrimitives.drawLeftText(batch, font, layout, "SCORE $scoreStr", padL, barY + 40f, 0.64f, GameUiPalette.TEXT_PRIMARY)
-        GameUiPrimitives.drawLeftText(batch, font, layout, "HI $hiStr", padL, barY + 17f, 0.50f, GameUiPalette.TEXT_SECONDARY)
+        val padL = AstroLayoutMath.hudLeftPadX(leftX, safeInsets)
+        if (hud.score != cachedScoreVal) {
+            cachedScoreVal = hud.score
+            cachedScoreText = "SCORE " + hud.score.toString().padStart(6, '0')
+        }
+        if (hud.highScore != cachedHiVal) {
+            cachedHiVal = hud.highScore
+            cachedHiText = "HI " + hud.highScore.toString().padStart(6, '0')
+        }
+        GameUiPrimitives.drawLeftText(batch, font, layout, cachedScoreText, padL, barY + 40f, 0.64f, GameUiPalette.TEXT_PRIMARY)
+        GameUiPrimitives.drawLeftText(batch, font, layout, cachedHiText, padL, barY + 17f, 0.50f, GameUiPalette.TEXT_SECONDARY)
 
-        val stageText = when {
-            hud.phase == GamePhase.WARP_TUNNEL -> "WARP TUNNEL  ${hud.warpTimeRemaining.toInt()}S"
-            hud.mode == GameMode.CLASSIC_1979 -> "CLASSIC  W${hud.wave}"
-            else -> {
-                val loopTag = if (hud.loop > 1) " L${hud.loop}" else ""
-                "S${hud.sector}-${hud.wave}$loopTag  ${hud.sectorName}"
+        val warpSec = hud.warpTimeRemaining.toInt()
+        if (hud.phase != cachedStagePhase ||
+            hud.mode != cachedStageMode ||
+            hud.sector != cachedStageSector ||
+            hud.wave != cachedStageWave ||
+            hud.loop != cachedStageLoop ||
+            warpSec != cachedStageWarpSec ||
+            hud.sectorName != cachedStageSectorName
+        ) {
+            cachedStagePhase = hud.phase
+            cachedStageMode = hud.mode
+            cachedStageSector = hud.sector
+            cachedStageWave = hud.wave
+            cachedStageLoop = hud.loop
+            cachedStageWarpSec = warpSec
+            cachedStageSectorName = hud.sectorName
+            cachedStageText = when {
+                hud.phase == GamePhase.WARP_TUNNEL -> "WARP TUNNEL  ${warpSec}S"
+                hud.mode == GameMode.CLASSIC_1979 -> "CLASSIC  W${hud.wave}"
+                else -> {
+                    val loopTag = if (hud.loop > 1) " L${hud.loop}" else ""
+                    "S${hud.sector}-${hud.wave}$loopTag  ${hud.sectorName}"
+                }
             }
         }
-        val meterX = centerBarX(leftX, worldW)
-        GameUiPrimitives.drawLeftText(batch, font, layout, stageText, meterX, barY + 40f, 0.56f, GameUiPalette.ACCENT_PRIMARY)
+        GameUiPrimitives.drawLeftText(batch, font, layout, cachedStageText, meterX, barY + 40f, 0.56f, GameUiPalette.ACCENT_PRIMARY)
 
         if (hud.phase != GamePhase.READY) {
             if (hud.mode == GameMode.SUPER_BLASTER) {
-                val badge = if (hud.comboMultiplier > 1) "${hud.comboMultiplier}X" else "W${hud.weaponTier}"
+                if (hud.comboMultiplier != cachedBadgeCombo || hud.weaponTier != cachedBadgeWeapon) {
+                    cachedBadgeCombo = hud.comboMultiplier
+                    cachedBadgeWeapon = hud.weaponTier
+                    cachedBadgeText = if (hud.comboMultiplier > 1) "${hud.comboMultiplier}X" else "W${hud.weaponTier}"
+                }
                 val badgeCol = if (hud.overdriveSeconds > 0f || hud.comboMultiplier >= 4) GameUiPalette.ACCENT_WARN else GameUiPalette.TEXT_PRIMARY
-                GameUiPrimitives.drawLeftText(batch, font, layout, badge, meterX + 132f, barY + 16f, 0.52f, badgeCol)
+                GameUiPrimitives.drawLeftText(batch, font, layout, cachedBadgeText, meterX + 132f, barY + 16f, 0.52f, badgeCol)
             }
             // Lives count & mini ship icons cleanly separated vertically.
             val livesRight = pauseHit.x - 16f
-            GameUiPrimitives.drawRightText(batch, font, layout, "SHIPS ${hud.lives}", livesRight, barY + 41f, 0.54f, GameUiPalette.TEXT_PRIMARY)
+            if (hud.lives != cachedLivesVal) {
+                cachedLivesVal = hud.lives
+                cachedLivesText = "SHIPS ${hud.lives}"
+            }
+            GameUiPrimitives.drawRightText(batch, font, layout, cachedLivesText, livesRight, barY + 41f, 0.54f, GameUiPalette.TEXT_PRIMARY)
             for (i in 0 until hud.lives.coerceAtMost(5)) {
                 val sx = livesRight - 10f - i * 20f
                 batch.draw(sprites.shipIdle, sx - 9f, barY + 6f, 18f, 14f)
@@ -346,8 +416,6 @@ class AstroHudAndModals(
         }
         batch.end()
     }
-
-    private fun centerBarX(leftX: Float, worldW: Float): Float = leftX + worldW * 0.28f
 
     private fun renderReadyTitleModal(
         batch: SpriteBatch,
@@ -361,14 +429,14 @@ class AstroHudAndModals(
         centerY: Float,
     ) {
         val cardW = 520f
-        val cardH = 408f
-        val card = HitRect(centerX - cardW * 0.5f, centerY - cardH * 0.5f - 22f, cardW, cardH)
+        val cardH = 436f
+        val card = tmpCard.set(centerX - cardW * 0.5f, centerY - cardH * 0.5f - 22f, cardW, cardH)
 
-        modeSuperHit = HitRect(card.x + 24f, card.y + cardH - 196f, 226f, 66f)
-        modeClassicHit = HitRect(card.x + cardW - 250f, card.y + cardH - 196f, 226f, 66f)
-        primaryHit = HitRect(card.x + 24f, card.y + 88f, cardW - 48f, 52f)
-        secondaryLeftHit = HitRect(card.x + 24f, card.y + 22f, 226f, 48f)
-        secondaryRightHit = HitRect(card.x + cardW - 250f, card.y + 22f, 226f, 48f)
+        modeSuperHit.set(card.x + 24f, card.y + 206f, 226f, 66f)
+        modeClassicHit.set(card.x + cardW - 250f, card.y + 206f, 226f, 66f)
+        primaryHit.set(card.x + 24f, card.y + 98f, cardW - 48f, 64f)
+        secondaryLeftHit.set(card.x + 24f, card.y + 20f, 226f, 64f)
+        secondaryRightHit.set(card.x + cardW - 250f, card.y + 20f, 226f, 64f)
 
         val iconD = 18f
         val iconGap = AstroUiControls.ICON_LABEL_GAP
@@ -416,9 +484,9 @@ class AstroHudAndModals(
         shapes.end()
 
         batch.begin()
-        batch.draw(sprites.shipThrust1, centerX - 24f, card.y + cardH - 52f, 48f, 34f)
-        GameUiPrimitives.drawCenteredText(batch, font, layout, "METEOR BLASTERS", centerX, card.y + cardH - 74f, 1.08f, GameUiPalette.TEXT_PRIMARY)
-        GameUiPrimitives.drawCenteredText(batch, font, layout, "16-BIT ZERO-G TOROIDAL SHOOTER", centerX, card.y + cardH - 106f, 0.50f, GameUiPalette.TEXT_SECONDARY)
+        batch.draw(sprites.shipThrust1, centerX - 24f, card.y + cardH - 48f, 48f, 34f)
+        GameUiPrimitives.drawCenteredText(batch, font, layout, "METEOR BLASTERS", centerX, card.y + cardH - 72f, 1.08f, GameUiPalette.TEXT_PRIMARY)
+        GameUiPrimitives.drawCenteredText(batch, font, layout, "16-BIT ZERO-G TOROIDAL SHOOTER", centerX, card.y + cardH - 104f, 0.50f, GameUiPalette.TEXT_SECONDARY)
 
         GameUiPrimitives.drawCenteredText(batch, font, layout, "SUPER BLITZ", modeSuperHit.x + modeSuperHit.w * 0.5f, modeSuperHit.y + 44f, 0.64f, if (isSuper) GameUiPalette.ACCENT_PRIMARY else GameUiPalette.TEXT_PRIMARY)
         GameUiPrimitives.drawCenteredText(batch, font, layout, "HI ${hud.superBlasterHighScore}", modeSuperHit.x + modeSuperHit.w * 0.5f, modeSuperHit.y + 19f, 0.52f, GameUiPalette.TEXT_SECONDARY)
@@ -431,7 +499,7 @@ class AstroHudAndModals(
         } else {
             "4-SHOT CAP  -  VACUUM DRIFT  -  HYPERSPACE"
         }
-        GameUiPrimitives.drawCenteredText(batch, font, layout, modeHint, centerX, card.y + 168f, 0.48f, GameUiPalette.TEXT_SECONDARY)
+        GameUiPrimitives.drawFittedCenteredText(batch, font, layout, modeHint, centerX, card.y + 184f, 0.48f, cardW - 48f, GameUiPalette.TEXT_SECONDARY)
 
         GameUiPrimitives.drawCenteredText(batch, font, layout, "LAUNCH MISSION", primaryHit.x + primaryHit.w * 0.5f, primaryHit.y + primaryHit.h * 0.5f, 0.82f, GameUiPalette.BG_CANVAS)
         GameUiPrimitives.drawLeftText(batch, font, layout, "HOW TO PLAY", helpStartX + iconD + iconGap, secondaryLeftHit.y + secondaryLeftHit.h * 0.5f, 0.62f, GameUiPalette.TEXT_PRIMARY)
@@ -450,10 +518,10 @@ class AstroHudAndModals(
         centerY: Float,
     ) {
         val cardW = 680f
-        val cardH = 360f
-        val card = HitRect(centerX - cardW * 0.5f, centerY - cardH * 0.5f - 18f, cardW, cardH)
-        setCloseHit = HitRect(centerX - 100f, card.y + 22f, 200f, 48f)
-        modalCloseIconHit = HitRect(
+        val cardH = 388f
+        val card = tmpCard.set(centerX - cardW * 0.5f, centerY - cardH * 0.5f - 24f, cardW, cardH)
+        setCloseHit.set(centerX - 110f, card.y + 20f, 220f, 64f)
+        modalCloseIconHit.set(
             card.x + cardW - AstroUiControls.MODAL_CLOSE_INSET - AstroUiControls.MODAL_CLOSE_SIZE,
             card.y + cardH - AstroUiControls.MODAL_CLOSE_INSET - AstroUiControls.MODAL_CLOSE_SIZE,
             AstroUiControls.MODAL_CLOSE_SIZE,
@@ -469,22 +537,26 @@ class AstroHudAndModals(
             cx = modalCloseIconHit.x + modalCloseIconHit.w * 0.5f,
             cy = modalCloseIconHit.y + modalCloseIconHit.h * 0.5f,
             color = GameUiPalette.TEXT_PRIMARY,
-            scale = 0.88f,
+            scale = 0.92f,
         )
         GameUiPrimitives.drawButtonFilled(shapes, setCloseHit, GameUiPalette.ACCENT_PRIMARY, null, 12f)
         shapes.end()
 
         batch.begin()
         GameUiPrimitives.drawCenteredText(batch, font, layout, "HOW TO PLAY", centerX, modalCloseIconHit.y + modalCloseIconHit.h * 0.5f, 0.92f, GameUiPalette.ACCENT_PRIMARY)
-        val lines = listOf(
-            "INERTIA & WRAP: Ship coasts in zero-G and wraps all screen edges.",
-            "ASTEROIDS: Basalt (balanced), Cryo (fast, shield/gems), Ferrite (2 HP, weapons).",
-            "SUPER BLITZ: Hold SHIELD to bounce rocks; tap NOVA for EMP blast.",
-            "CLASSIC 1979: Strict 4-shot cap, vacuum drift, and panic HYPERSPACE jump.",
-            "WARP TUNNELS: Clear Sector Bosses for 18s bonus flight (8+ cores = +1 Nova).",
-        )
-        for (i in lines.indices) {
-            GameUiPrimitives.drawLeftText(batch, font, layout, lines[i], card.x + 26f, card.y + cardH - 88f - i * 40f, 0.49f, GameUiPalette.TEXT_PRIMARY)
+        val innerMaxW = cardW - 52f
+        for (i in HOW_TO_PLAY_LINES.indices) {
+            GameUiPrimitives.drawFittedLeftText(
+                batch,
+                font,
+                layout,
+                HOW_TO_PLAY_LINES[i],
+                card.x + 26f,
+                card.y + cardH - 96f - i * 38f,
+                HOW_TO_PLAY_LINE_SCALE,
+                innerMaxW,
+                GameUiPalette.TEXT_PRIMARY,
+            )
         }
         GameUiPrimitives.drawCenteredText(batch, font, layout, "BACK", setCloseHit.x + setCloseHit.w * 0.5f, setCloseHit.y + setCloseHit.h * 0.5f, 0.76f, GameUiPalette.BG_CANVAS)
         batch.end()
@@ -501,13 +573,13 @@ class AstroHudAndModals(
         centerX: Float,
         centerY: Float,
     ) {
-        val cardW = 420f
-        val cardH = 310f
-        val card = HitRect(centerX - cardW * 0.5f, centerY - cardH * 0.5f - 18f, cardW, cardH)
-        primaryHit = HitRect(card.x + 24f, card.y + 150f, cardW - 48f, 52f)
-        secondaryLeftHit = HitRect(card.x + 24f, card.y + 88f, 180f, 48f)
-        secondaryRightHit = HitRect(card.x + cardW - 204f, card.y + 88f, 180f, 48f)
-        tertiaryHit = HitRect(card.x + 24f, card.y + 24f, cardW - 48f, 48f)
+        val cardW = 440f
+        val cardH = 360f
+        val card = tmpCard.set(centerX - cardW * 0.5f, centerY - cardH * 0.5f - 24f, cardW, cardH)
+        primaryHit.set(card.x + 24f, card.y + 174f, cardW - 48f, 64f)
+        secondaryLeftHit.set(card.x + 24f, card.y + 98f, 188f, 64f)
+        secondaryRightHit.set(card.x + cardW - 212f, card.y + 98f, 188f, 64f)
+        tertiaryHit.set(card.x + 24f, card.y + 22f, cardW - 48f, 64f)
 
         val iconD = 18f
         val iconGap = AstroUiControls.ICON_LABEL_GAP
@@ -548,10 +620,10 @@ class AstroHudAndModals(
         centerX: Float,
         centerY: Float,
     ) {
-        val cardW = 420f
-        val cardH = 240f
-        val card = HitRect(centerX - cardW * 0.5f, centerY - cardH * 0.5f - 18f, cardW, cardH)
-        primaryHit = HitRect(card.x + 28f, card.y + 26f, cardW - 56f, 52f)
+        val cardW = SECTOR_CLEAR_CARD_W
+        val cardH = 264f
+        val card = tmpCard.set(centerX - cardW * 0.5f, centerY - cardH * 0.5f - 20f, cardW, cardH)
+        primaryHit.set(card.x + 28f, card.y + 24f, cardW - 56f, 64f)
 
         GameUiPrimitives.drawModalBackdropAndCard(shapes, leftX, bottomY, worldW, worldH, card, GameUiPalette.ACCENT_SUCCESS)
         GameUiPrimitives.enableAlphaBlend()
@@ -560,9 +632,10 @@ class AstroHudAndModals(
         shapes.end()
 
         batch.begin()
-        GameUiPrimitives.drawCenteredText(batch, font, layout, "SECTOR ${hud.sector} CLEARED!", centerX, card.y + cardH - 44f, 0.92f, GameUiPalette.ACCENT_SUCCESS)
-        GameUiPrimitives.drawCenteredText(batch, font, layout, "${hud.sectorName} BOSS DESTROYED", centerX, card.y + cardH - 82f, 0.64f, GameUiPalette.TEXT_PRIMARY)
-        GameUiPrimitives.drawCenteredText(batch, font, layout, "SCORE ${hud.score}   -   SHIPS ${hud.lives}", centerX, card.y + cardH - 116f, 0.60f, GameUiPalette.TEXT_SECONDARY)
+        val innerMaxW = cardW - 48f
+        GameUiPrimitives.drawFittedCenteredText(batch, font, layout, "SECTOR ${hud.sector} CLEARED!", centerX, card.y + cardH - 44f, 0.92f, innerMaxW, GameUiPalette.ACCENT_SUCCESS)
+        GameUiPrimitives.drawFittedCenteredText(batch, font, layout, "${hud.sectorName} BOSS DESTROYED", centerX, card.y + cardH - 86f, SECTOR_CLEAR_SUB_SCALE, innerMaxW, GameUiPalette.TEXT_PRIMARY)
+        GameUiPrimitives.drawFittedCenteredText(batch, font, layout, "SCORE ${hud.score}   -   SHIPS ${hud.lives}", centerX, card.y + cardH - 124f, 0.60f, innerMaxW, GameUiPalette.TEXT_SECONDARY)
         GameUiPrimitives.drawCenteredText(batch, font, layout, "ENTER WARP TUNNEL", primaryHit.x + primaryHit.w * 0.5f, primaryHit.y + primaryHit.h * 0.5f, 0.80f, GameUiPalette.BG_CANVAS)
         batch.end()
     }
@@ -578,10 +651,10 @@ class AstroHudAndModals(
         centerX: Float,
         centerY: Float,
     ) {
-        val cardW = 420f
-        val cardH = 270f
-        val card = HitRect(centerX - cardW * 0.5f, centerY - cardH * 0.5f - 18f, cardW, cardH)
-        primaryHit = HitRect(card.x + 28f, card.y + 26f, cardW - 56f, 52f)
+        val cardW = WARP_SUMMARY_CARD_W
+        val cardH = 294f
+        val card = tmpCard.set(centerX - cardW * 0.5f, centerY - cardH * 0.5f - 20f, cardW, cardH)
+        primaryHit.set(card.x + 28f, card.y + 24f, cardW - 56f, 64f)
 
         GameUiPrimitives.drawModalBackdropAndCard(shapes, leftX, bottomY, worldW, worldH, card, GameUiPalette.ACCENT_PRIMARY)
         GameUiPrimitives.enableAlphaBlend()
@@ -590,11 +663,12 @@ class AstroHudAndModals(
         shapes.end()
 
         batch.begin()
-        GameUiPrimitives.drawCenteredText(batch, font, layout, "WARP TUNNEL COMPLETE", centerX, card.y + cardH - 42f, 0.88f, GameUiPalette.ACCENT_PRIMARY)
-        GameUiPrimitives.drawCenteredText(batch, font, layout, "CORES ${hud.warpCoresCollected}  -  PODS ${hud.warpCrystalsDestroyed}", centerX, card.y + cardH - 84f, 0.64f, GameUiPalette.TEXT_PRIMARY)
-        GameUiPrimitives.drawCenteredText(batch, font, layout, "BONUS +${hud.warpBonusScore}", centerX, card.y + cardH - 118f, 0.68f, GameUiPalette.ACCENT_WARN)
+        val innerMaxW = cardW - 48f
+        GameUiPrimitives.drawFittedCenteredText(batch, font, layout, "WARP TUNNEL COMPLETE", centerX, card.y + cardH - 44f, WARP_SUMMARY_TITLE_SCALE, innerMaxW, GameUiPalette.ACCENT_PRIMARY)
+        GameUiPrimitives.drawFittedCenteredText(batch, font, layout, "CORES ${hud.warpCoresCollected}  -  PODS ${hud.warpCrystalsDestroyed}", centerX, card.y + cardH - 88f, 0.64f, innerMaxW, GameUiPalette.TEXT_PRIMARY)
+        GameUiPrimitives.drawFittedCenteredText(batch, font, layout, "BONUS +${hud.warpBonusScore}", centerX, card.y + cardH - 124f, 0.68f, innerMaxW, GameUiPalette.ACCENT_WARN)
         if (hud.warpNovaAwarded) {
-            GameUiPrimitives.drawCenteredText(batch, font, layout, "+1 NOVA BOMB AWARDED!", centerX, card.y + cardH - 150f, 0.62f, GameUiPalette.ACCENT_SUCCESS)
+            GameUiPrimitives.drawFittedCenteredText(batch, font, layout, "+1 NOVA BOMB AWARDED!", centerX, card.y + cardH - 158f, 0.62f, innerMaxW, GameUiPalette.ACCENT_SUCCESS)
         }
         GameUiPrimitives.drawCenteredText(batch, font, layout, "NEXT SECTOR", primaryHit.x + primaryHit.w * 0.5f, primaryHit.y + primaryHit.h * 0.5f, 0.82f, GameUiPalette.BG_CANVAS)
         batch.end()
@@ -611,11 +685,11 @@ class AstroHudAndModals(
         centerX: Float,
         centerY: Float,
     ) {
-        val cardW = 420f
-        val cardH = 290f
-        val card = HitRect(centerX - cardW * 0.5f, centerY - cardH * 0.5f - 18f, cardW, cardH)
-        primaryHit = HitRect(card.x + 28f, card.y + 92f, cardW - 56f, 52f)
-        secondaryLeftHit = HitRect(card.x + 28f, card.y + 26f, cardW - 56f, 48f)
+        val cardW = 440f
+        val cardH = 328f
+        val card = tmpCard.set(centerX - cardW * 0.5f, centerY - cardH * 0.5f - 24f, cardW, cardH)
+        primaryHit.set(card.x + 28f, card.y + 100f, cardW - 56f, 64f)
+        secondaryLeftHit.set(card.x + 28f, card.y + 22f, cardW - 56f, 64f)
 
         val iconD = 18f
         val iconGap = AstroUiControls.ICON_LABEL_GAP
@@ -654,29 +728,29 @@ class AstroHudAndModals(
     ) {
         val cardW = AstroUiControls.SETTINGS_CARD_W
         val cardH = AstroUiControls.SETTINGS_CARD_H
-        val card = HitRect(centerX - cardW * 0.5f, centerY - cardH * 0.5f - 18f, cardW, cardH)
+        val card = tmpCard.set(centerX - cardW * 0.5f, centerY - cardH * 0.5f - 22f, cardW, cardH)
         val colW = AstroUiControls.SETTINGS_COL_W
         val leftColX = card.x + 24f
         val rightColX = card.x + cardW - 24f - colW
 
-        modalCloseIconHit = HitRect(
+        modalCloseIconHit.set(
             card.x + cardW - AstroUiControls.MODAL_CLOSE_INSET - AstroUiControls.MODAL_CLOSE_SIZE,
             card.y + cardH - AstroUiControls.MODAL_CLOSE_INSET - AstroUiControls.MODAL_CLOSE_SIZE,
             AstroUiControls.MODAL_CLOSE_SIZE,
             AstroUiControls.MODAL_CLOSE_SIZE,
         )
 
-        setSoundHit = HitRect(leftColX, card.y + cardH - 136f, colW, 48f)
-        setAudioModeHit = HitRect(leftColX, card.y + cardH - 196f, colW, 48f)
-        setHapticsHit = HitRect(leftColX, card.y + cardH - 256f, colW, 48f)
+        setSoundHit.set(leftColX, card.y + 308f, colW, 64f)
+        setAudioModeHit.set(leftColX, card.y + 236f, colW, 64f)
+        setHapticsHit.set(leftColX, card.y + 164f, colW, 64f)
 
-        setControlHit = HitRect(rightColX, card.y + cardH - 136f, colW, 48f)
-        setAutoFireHit = HitRect(rightColX, card.y + cardH - 196f, colW, 48f)
-        setReducedMotionHit = HitRect(rightColX, card.y + cardH - 256f, colW, 48f)
+        setControlHit.set(rightColX, card.y + 308f, colW, 64f)
+        setAutoFireHit.set(rightColX, card.y + 236f, colW, 64f)
+        setReducedMotionHit.set(rightColX, card.y + 164f, colW, 64f)
 
-        setResetScoresHit = HitRect(leftColX, card.y + 84f, colW, 48f)
-        setAboutHit = HitRect(rightColX, card.y + 84f, colW, 48f)
-        setCloseHit = HitRect(centerX - 110f, card.y + 20f, 220f, 48f)
+        setResetScoresHit.set(leftColX, card.y + 92f, colW, 64f)
+        setAboutHit.set(rightColX, card.y + 92f, colW, 64f)
+        setCloseHit.set(centerX - 110f, card.y + 16f, 220f, 64f)
 
         val aboutIconD = 18f
         val aboutIconGap = AstroUiControls.ICON_LABEL_GAP
@@ -691,10 +765,10 @@ class AstroHudAndModals(
             cx = modalCloseIconHit.x + modalCloseIconHit.w * 0.5f,
             cy = modalCloseIconHit.y + modalCloseIconHit.h * 0.5f,
             color = GameUiPalette.TEXT_PRIMARY,
-            scale = 0.88f,
+            scale = 0.92f,
         )
-        for (r in listOf(setSoundHit, setAudioModeHit, setHapticsHit, setControlHit, setAutoFireHit, setReducedMotionHit, setAboutHit)) {
-            GameUiPrimitives.drawButtonFilled(shapes, r, GameUiPalette.SURFACE_ELEVATED, GameUiPalette.BORDER_SUBTLE, 10f)
+        for (i in settingsStandardButtons.indices) {
+            GameUiPrimitives.drawButtonFilled(shapes, settingsStandardButtons[i], GameUiPalette.SURFACE_ELEVATED, GameUiPalette.BORDER_SUBTLE, 10f)
         }
         GameUiPrimitives.drawButtonFilled(shapes, setResetScoresHit, GameUiPalette.SURFACE_ELEVATED, GameUiPalette.ACCENT_DANGER, 10f)
         GameUiPrimitives.drawButtonFilled(shapes, setCloseHit, GameUiPalette.ACCENT_PRIMARY, null, 12f)
@@ -750,9 +824,9 @@ class AstroHudAndModals(
         shapes.end()
 
         batch.begin()
-        GameUiPrimitives.drawCenteredText(batch, font, layout, "SETTINGS", centerX, modalCloseIconHit.y + modalCloseIconHit.h * 0.5f, 0.94f, GameUiPalette.ACCENT_PRIMARY)
-        GameUiPrimitives.drawLeftText(batch, font, layout, "AUDIO & FEEDBACK", leftColX, card.y + cardH - 72f, 0.54f, GameUiPalette.TEXT_SECONDARY)
-        GameUiPrimitives.drawLeftText(batch, font, layout, "CONTROLS & ACCESSIBILITY", rightColX, card.y + cardH - 72f, 0.54f, GameUiPalette.TEXT_SECONDARY)
+        GameUiPrimitives.drawCenteredText(batch, font, layout, "SETTINGS", centerX, modalCloseIconHit.y + modalCloseIconHit.h * 0.5f + 6f, 0.94f, GameUiPalette.ACCENT_PRIMARY)
+        GameUiPrimitives.drawLeftText(batch, font, layout, "AUDIO & FEEDBACK", leftColX, card.y + 390f, 0.52f, GameUiPalette.TEXT_SECONDARY)
+        GameUiPrimitives.drawLeftText(batch, font, layout, "CONTROLS & ACCESSIBILITY", rightColX, card.y + 390f, 0.52f, GameUiPalette.TEXT_SECONDARY)
 
         drawSettingRow(batch, setSoundHit, "SOUND FX", if (settings.soundEnabled) "ON" else "OFF", settings.soundEnabled, hasLeadingIcon = true)
         val audioLabel = when (settings.audioMode) {
@@ -812,11 +886,11 @@ class AstroHudAndModals(
         centerX: Float,
         centerY: Float,
     ) {
-        val cardW = 400f
-        val cardH = 220f
-        val card = HitRect(centerX - cardW * 0.5f, centerY - cardH * 0.5f - 18f, cardW, cardH)
-        confirmCancelHit = HitRect(card.x + 24f, card.y + 24f, 168f, 50f)
-        confirmDoResetHit = HitRect(card.x + cardW - 192f, card.y + 24f, 168f, 50f)
+        val cardW = 420f
+        val cardH = 240f
+        val card = tmpCard.set(centerX - cardW * 0.5f, centerY - cardH * 0.5f - 20f, cardW, cardH)
+        confirmCancelHit.set(card.x + 24f, card.y + 24f, 178f, 64f)
+        confirmDoResetHit.set(card.x + cardW - 202f, card.y + 24f, 178f, 64f)
 
         GameUiPrimitives.drawModalBackdropAndCard(shapes, leftX, bottomY, worldW, worldH, card, GameUiPalette.ACCENT_DANGER)
         GameUiPrimitives.enableAlphaBlend()
@@ -844,11 +918,11 @@ class AstroHudAndModals(
         centerY: Float,
     ) {
         val cardW = 480f
-        val cardH = 356f
-        val card = HitRect(centerX - cardW * 0.5f, centerY - cardH * 0.5f - 18f, cardW, cardH)
-        aboutRateHit = HitRect(card.x + 24f, card.y + 22f, 210f, 48f)
-        setCloseHit = HitRect(card.x + 24f + 210f + 12f, card.y + 22f, 210f, 48f)
-        modalCloseIconHit = HitRect(
+        val cardH = 386f
+        val card = tmpCard.set(centerX - cardW * 0.5f, centerY - cardH * 0.5f - 25f, cardW, cardH)
+        aboutRateHit.set(card.x + 24f, card.y + 22f, 210f, 64f)
+        setCloseHit.set(card.x + 24f + 210f + 12f, card.y + 22f, 210f, 64f)
+        modalCloseIconHit.set(
             card.x + cardW - AstroUiControls.MODAL_CLOSE_INSET - AstroUiControls.MODAL_CLOSE_SIZE,
             card.y + cardH - AstroUiControls.MODAL_CLOSE_INSET - AstroUiControls.MODAL_CLOSE_SIZE,
             AstroUiControls.MODAL_CLOSE_SIZE,
@@ -858,7 +932,7 @@ class AstroHudAndModals(
         GameUiPrimitives.drawModalBackdropAndCard(shapes, leftX, bottomY, worldW, worldH, card, GameUiPalette.ACCENT_PRIMARY)
         val trustPillW = cardW - 56f
         val trustPillH = 30f
-        val trustPillY = card.y + 136f - trustPillH * 0.5f
+        val trustPillY = card.y + 154f - trustPillH * 0.5f
         GameUiPrimitives.enableAlphaBlend()
         shapes.begin(ShapeRenderer.ShapeType.Filled)
         GameUiPrimitives.drawButtonFilled(shapes, modalCloseIconHit, GameUiPalette.SURFACE_ELEVATED, GameUiPalette.BORDER_SUBTLE, 10f)
@@ -867,7 +941,7 @@ class AstroHudAndModals(
             cx = modalCloseIconHit.x + modalCloseIconHit.w * 0.5f,
             cy = modalCloseIconHit.y + modalCloseIconHit.h * 0.5f,
             color = GameUiPalette.TEXT_PRIMARY,
-            scale = 0.88f,
+            scale = 0.92f,
         )
         GameUiPrimitives.drawRoundedRectFilled(shapes, centerX - trustPillW * 0.5f, trustPillY, trustPillW, trustPillH, 15f, GameUiPalette.SURFACE_ELEVATED)
         GameUiPrimitives.drawButtonFilled(shapes, aboutRateHit, GameUiPalette.SURFACE_ELEVATED, GameUiPalette.ACCENT_WARN, 12f)
@@ -878,19 +952,10 @@ class AstroHudAndModals(
         val logoW = 108f
         val logoH = logoW * (sprites.happyPuppyLogo.height.toFloat() / sprites.happyPuppyLogo.width.toFloat().coerceAtLeast(1f))
         batch.draw(sprites.happyPuppyLogo, centerX - logoW * 0.5f, card.y + cardH - 18f - logoH, logoW, logoH)
-        GameUiPrimitives.drawCenteredText(batch, font, layout, "METEOR BLASTERS", centerX, card.y + 206f, 0.88f, GameUiPalette.TEXT_PRIMARY)
-        val versionText = "v${buildInfo.versionName} (${buildInfo.versionCode})  -  Happy Puppy Apps"
-        font.data.setScale(0.52f)
-        layout.setText(font, versionText)
-        val versionScale = if (layout.width > cardW - 48f && layout.width > 0f) 0.52f * ((cardW - 48f) / layout.width) else 0.52f
-        GameUiPrimitives.drawCenteredText(batch, font, layout, versionText, centerX, card.y + 170f, versionScale, GameUiPalette.ACCENT_PRIMARY)
-        val trustText = "OFFLINE - AD-FREE - NO DATA COLLECTED"
-        val trustMaxW = trustPillW - 24f
-        font.data.setScale(0.48f)
-        layout.setText(font, trustText)
-        val trustScale = if (layout.width > trustMaxW && layout.width > 0f) 0.48f * (trustMaxW / layout.width) else 0.48f
-        GameUiPrimitives.drawCenteredText(batch, font, layout, trustText, centerX, card.y + 136f, trustScale, GameUiPalette.ACCENT_SUCCESS)
-        GameUiPrimitives.drawCenteredText(batch, font, layout, "MIT LICENSE  -  16-BIT ARCADE TRIBUTE", centerX, card.y + 104f, 0.48f, GameUiPalette.TEXT_SECONDARY)
+        GameUiPrimitives.drawCenteredText(batch, font, layout, "METEOR BLASTERS", centerX, card.y + 224f, 0.88f, GameUiPalette.TEXT_PRIMARY)
+        GameUiPrimitives.drawFittedCenteredText(batch, font, layout, aboutVersionText, centerX, card.y + 188f, 0.52f, cardW - 48f, GameUiPalette.ACCENT_PRIMARY)
+        GameUiPrimitives.drawFittedCenteredText(batch, font, layout, "OFFLINE - AD-FREE - NO DATA COLLECTED", centerX, card.y + 154f, 0.48f, trustPillW - 24f, GameUiPalette.ACCENT_SUCCESS)
+        GameUiPrimitives.drawCenteredText(batch, font, layout, "MIT LICENSE  -  16-BIT ARCADE TRIBUTE", centerX, card.y + 118f, 0.48f, GameUiPalette.TEXT_SECONDARY)
         GameUiPrimitives.drawCenteredText(batch, font, layout, "RATE ON PLAY", aboutRateHit.x + aboutRateHit.w * 0.5f, aboutRateHit.y + aboutRateHit.h * 0.5f, 0.66f, GameUiPalette.ACCENT_WARN)
         GameUiPrimitives.drawCenteredText(batch, font, layout, "CLOSE", setCloseHit.x + setCloseHit.w * 0.5f, setCloseHit.y + setCloseHit.h * 0.5f, 0.76f, GameUiPalette.BG_CANVAS)
         batch.end()
@@ -910,7 +975,8 @@ class AstroHudAndModals(
     ) {
         GameUiPrimitives.enableAlphaBlend()
         shapes.begin(ShapeRenderer.ShapeType.Filled)
-        shapes.color = Color(0.043f, 0.063f, 0.125f, splash.backdropAlpha)
+        tmpColor.set(0.043f, 0.063f, 0.125f, splash.backdropAlpha)
+        shapes.color = tmpColor
         shapes.rect(leftX, bottomY, worldW, worldH)
         shapes.end()
 
@@ -924,13 +990,12 @@ class AstroHudAndModals(
             batch.draw(sprites.happyPuppyLogo, centerX - logoW * 0.5f, centerY + 34f, logoW, logoH)
             batch.setColor(Color.WHITE)
 
-            val primaryCol = Color(GameUiPalette.TEXT_PRIMARY.r, GameUiPalette.TEXT_PRIMARY.g, GameUiPalette.TEXT_PRIMARY.b, ca)
-            val accentCol = Color(GameUiPalette.ACCENT_PRIMARY.r, GameUiPalette.ACCENT_PRIMARY.g, GameUiPalette.ACCENT_PRIMARY.b, ca)
-            val secondaryCol = Color(GameUiPalette.TEXT_SECONDARY.r, GameUiPalette.TEXT_SECONDARY.g, GameUiPalette.TEXT_SECONDARY.b, ca)
-
-            GameUiPrimitives.drawCenteredText(batch, font, layout, "HAPPY PUPPY APPS PRESENTS", centerX, centerY + 8f, 0.62f * scale, secondaryCol)
-            GameUiPrimitives.drawCenteredText(batch, font, layout, "METEOR BLASTERS", centerX, centerY - 34f, 1.25f * scale, accentCol)
-            GameUiPrimitives.drawCenteredText(batch, font, layout, "TAP TO SKIP", centerX, bottomY + 46f, 0.54f, primaryCol)
+            tmpColor.set(GameUiPalette.TEXT_SECONDARY.r, GameUiPalette.TEXT_SECONDARY.g, GameUiPalette.TEXT_SECONDARY.b, ca)
+            GameUiPrimitives.drawCenteredText(batch, font, layout, "HAPPY PUPPY APPS PRESENTS", centerX, centerY + 8f, 0.62f * scale, tmpColor)
+            tmpColor.set(GameUiPalette.ACCENT_PRIMARY.r, GameUiPalette.ACCENT_PRIMARY.g, GameUiPalette.ACCENT_PRIMARY.b, ca)
+            GameUiPrimitives.drawCenteredText(batch, font, layout, "METEOR BLASTERS", centerX, centerY - 34f, 1.25f * scale, tmpColor)
+            tmpColor.set(GameUiPalette.TEXT_PRIMARY.r, GameUiPalette.TEXT_PRIMARY.g, GameUiPalette.TEXT_PRIMARY.b, ca)
+            GameUiPrimitives.drawCenteredText(batch, font, layout, "TAP TO SKIP", centerX, bottomY + 46f, 0.54f, tmpColor)
             batch.end()
 
             GameUiPrimitives.enableAlphaBlend()
@@ -938,10 +1003,28 @@ class AstroHudAndModals(
             val barW = 220f
             val bx = centerX - barW * 0.5f
             val by = bottomY + 72f
-            GameUiPrimitives.drawRoundedRectFilled(shapes, bx, by, barW, 6f, 3f, Color(0.16f, 0.22f, 0.36f, ca))
+            tmpColor.set(0.16f, 0.22f, 0.36f, ca)
+            GameUiPrimitives.drawRoundedRectFilled(shapes, bx, by, barW, 6f, 3f, tmpColor)
             val prog = if (reducedMotion) 1f else splash.progress
-            GameUiPrimitives.drawRoundedRectFilled(shapes, bx, by, barW * prog, 6f, 3f, Color(0.13f, 0.83f, 0.93f, ca))
+            tmpColor.set(0.13f, 0.83f, 0.93f, ca)
+            GameUiPrimitives.drawRoundedRectFilled(shapes, bx, by, barW * prog, 6f, 3f, tmpColor)
             shapes.end()
         }
+    }
+
+    companion object {
+        const val HOW_TO_PLAY_LINE_SCALE: Float = 0.43f
+        const val SECTOR_CLEAR_CARD_W: Float = 460f
+        const val SECTOR_CLEAR_SUB_SCALE: Float = 0.58f
+        const val WARP_SUMMARY_CARD_W: Float = 460f
+        const val WARP_SUMMARY_TITLE_SCALE: Float = 0.78f
+
+        private val HOW_TO_PLAY_LINES = arrayOf(
+            "INERTIA & WRAP: Ship coasts in zero-G and wraps all screen edges.",
+            "ASTEROIDS: Basalt (balanced), Cryo (fast, shield/gems), Ferrite (2 HP, weapons).",
+            "SUPER BLITZ: Hold SHIELD to bounce rocks; tap NOVA for EMP blast.",
+            "CLASSIC 1979: Strict 4-shot cap, vacuum drift, and panic HYPERSPACE jump.",
+            "WARP TUNNELS: Clear Sector Bosses for 18s bonus flight (8+ cores = +1 Nova).",
+        )
     }
 }

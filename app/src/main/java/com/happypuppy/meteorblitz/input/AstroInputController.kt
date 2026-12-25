@@ -10,7 +10,9 @@ import com.happypuppy.meteorblitz.sim.GameMode
 import com.happypuppy.meteorblitz.sim.GamePhase
 import com.happypuppy.meteorblitz.sim.InputState
 import com.happypuppy.meteorblitz.sim.ToroidalMath
+import com.happypuppy.meteorblitz.ui.AstroLayoutMath
 import com.happypuppy.meteorblitz.ui.HitRect
+import com.happypuppy.meteorblitz.ui.SafeAreaInsets
 import kotlin.math.hypot
 
 data class CircleControl(
@@ -29,6 +31,7 @@ class AstroInputController(
     private val viewport: Viewport,
     private val onPauseOrBack: () -> Unit,
     private val onTapWhileOverlay: (Float, Float) -> Unit,
+    private val isHudPauseHit: (Float, Float) -> Boolean = { _, _ -> false },
 ) : InputAdapter() {
 
     val simInput = InputState()
@@ -49,10 +52,11 @@ class AstroInputController(
 
     val fireBtn = CircleControl(radius = 40f)
     val utilityBtn = CircleControl(radius = 32f) // Shield or Hyperspace
-    val novaBtn = CircleControl(radius = 28f)
+    val novaBtn = CircleControl(radius = 32f)
     val classicThrustBtn = CircleControl(radius = 34f)
-    var rotLeftRect = HitRect()
-    var rotRightRect = HitRect()
+    val rotLeftRect = HitRect()
+    val rotRightRect = HitRect()
+    var safeInsets: SafeAreaInsets = SafeAreaInsets()
 
     private val activeButtonPointers = HashMap<Int, String>()
     private val scratchVec = Vector2()
@@ -64,32 +68,35 @@ class AstroInputController(
     private var keyUtility = false
 
     fun updateLayoutBounds() {
-        val leftX = viewport.camera.position.x - viewport.worldWidth * 0.5f
-        val rightX = viewport.camera.position.x + viewport.worldWidth * 0.5f
-        val bottomY = viewport.camera.position.y - viewport.worldHeight * 0.5f
+        val leftX = AstroLayoutMath.unshakenLeftX(viewport.worldWidth)
+        val rightX = AstroLayoutMath.unshakenRightX(viewport.worldWidth)
+        val bottomY = AstroLayoutMath.unshakenBottomY(viewport.worldHeight)
 
-        val margin = 24f
+        val leftEdge = AstroLayoutMath.controlLeftEdge(leftX, safeInsets)
+        val rightEdge = AstroLayoutMath.controlRightEdge(rightX, safeInsets)
+        val bottomEdge = AstroLayoutMath.controlBottomEdge(bottomY, safeInsets)
+
         if (stickPointerId == -1) {
-            stickAnchorX = leftX + margin + stickRadius + 16f
-            stickAnchorY = bottomY + margin + stickRadius + 10f
+            stickAnchorX = leftEdge + stickRadius + 16f
+            stickAnchorY = bottomEdge + stickRadius + 10f
             stickKnobX = stickAnchorX
             stickKnobY = stickAnchorY
         }
 
-        rotLeftRect = HitRect(leftX + margin, bottomY + margin + 12f, 68f, 62f)
-        rotRightRect = HitRect(leftX + margin + 68f + 14f, bottomY + margin + 12f, 68f, 62f)
+        rotLeftRect.set(leftEdge, bottomEdge + 12f, 68f, 64f)
+        rotRightRect.set(leftEdge + 68f + 14f, bottomEdge + 12f, 68f, 64f)
 
-        fireBtn.cx = rightX - margin - fireBtn.radius
-        fireBtn.cy = bottomY + margin + fireBtn.radius + 8f
+        fireBtn.cx = rightEdge - fireBtn.radius
+        fireBtn.cy = bottomEdge + fireBtn.radius + 8f
 
         utilityBtn.cx = fireBtn.cx - fireBtn.radius - 16f - utilityBtn.radius
-        utilityBtn.cy = bottomY + margin + utilityBtn.radius + 10f
+        utilityBtn.cy = bottomEdge + utilityBtn.radius + 10f
 
         novaBtn.cx = fireBtn.cx - 8f
         novaBtn.cy = fireBtn.cy + fireBtn.radius + 16f + novaBtn.radius
 
         classicThrustBtn.cx = utilityBtn.cx - utilityBtn.radius - 16f - classicThrustBtn.radius
-        classicThrustBtn.cy = bottomY + margin + classicThrustBtn.radius + 10f
+        classicThrustBtn.cy = bottomEdge + classicThrustBtn.radius + 10f
     }
 
     fun clearAllPointers() {
@@ -129,13 +136,11 @@ class AstroInputController(
             return true
         }
 
-        // Top HUD bar area belongs to HUD (e.g. PAUSE button).
-        if (wy >= ToroidalMath.ARENA_H) {
+        // Top HUD bar area (including expanded 64x64 pause touch target) belongs to HUD.
+        if (wy >= ToroidalMath.ARENA_H || isHudPauseHit(wx, wy)) {
             onTapWhileOverlay(wx, wy)
             return true
         }
-
-        updateLayoutBounds()
 
         // Right-side action buttons first (with generous touch tolerances).
         if (fireBtn.contains(wx, wy)) {
@@ -175,13 +180,14 @@ class AstroInputController(
                 return true
             }
         } else {
-            val leftSplit = viewport.camera.position.x - viewport.worldWidth * 0.05f
+            val baseCamX = ToroidalMath.WORLD_W * 0.5f
+            val leftSplit = baseCamX - viewport.worldWidth * 0.05f
             if (wx < leftSplit && stickPointerId == -1) {
                 stickPointerId = pointer
-                val leftX = viewport.camera.position.x - viewport.worldWidth * 0.5f
-                val bottomY = viewport.camera.position.y - viewport.worldHeight * 0.5f
-                stickAnchorX = wx.coerceIn(leftX + stickRadius + 12f, leftSplit - 20f)
-                stickAnchorY = wy.coerceIn(bottomY + stickRadius + 12f, ToroidalMath.ARENA_H - stickRadius)
+                val leftX = AstroLayoutMath.unshakenLeftX(viewport.worldWidth)
+                val bottomY = AstroLayoutMath.unshakenBottomY(viewport.worldHeight)
+                stickAnchorX = AstroLayoutMath.clampStickAnchorX(wx, leftX, leftSplit, stickRadius, safeInsets)
+                stickAnchorY = AstroLayoutMath.clampStickAnchorY(wy, bottomY, stickRadius, safeInsets)
                 updateStickKnob(wx, wy)
                 return true
             }

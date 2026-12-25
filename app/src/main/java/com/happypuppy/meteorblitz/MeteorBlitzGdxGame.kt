@@ -25,7 +25,9 @@ import com.happypuppy.meteorblitz.sim.SimEvent
 import com.happypuppy.meteorblitz.sim.ToroidalMath
 import com.happypuppy.meteorblitz.ui.AppBuildInfo
 import com.happypuppy.meteorblitz.ui.AstroHudAndModals
+import com.happypuppy.meteorblitz.ui.AstroLayoutMath
 import com.happypuppy.meteorblitz.ui.OverlaySubScreen
+import com.happypuppy.meteorblitz.ui.SafeAreaInsets
 import com.happypuppy.meteorblitz.ui.StartupSplashController
 import com.happypuppy.meteorblitz.ui.UiActionListener
 
@@ -56,6 +58,29 @@ class MeteorBlitzGdxGame(
     private var lastSavedSuperHi = 0
     private var lastSavedClassicHi = 0
     private var lastSavedSector = 1
+
+    @Volatile
+    private var rawInsetLeftPx = 0
+    @Volatile
+    private var rawInsetTopPx = 0
+    @Volatile
+    private var rawInsetRightPx = 0
+    @Volatile
+    private var rawInsetBottomPx = 0
+    @Volatile
+    private var insetsDirty = true
+    private var safeInsets = SafeAreaInsets()
+
+    fun updateSafeAreaInsetsPx(left: Int, top: Int, right: Int, bottom: Int) {
+        if (left == rawInsetLeftPx && top == rawInsetTopPx && right == rawInsetRightPx && bottom == rawInsetBottomPx) {
+            return
+        }
+        rawInsetLeftPx = left
+        rawInsetTopPx = top
+        rawInsetRightPx = right
+        rawInsetBottomPx = bottom
+        insetsDirty = true
+    }
 
     override fun create() {
         Gdx.input.setCatchKey(Input.Keys.BACK, true)
@@ -88,6 +113,7 @@ class MeteorBlitzGdxGame(
                     audio.playUiClick(settings)
                 }
             },
+            isHudPauseHit = { wx, wy -> hudAndModals.isPauseHit(wx, wy) },
         )
         inputController.currentScheme = settings.controlScheme
         Gdx.input.inputProcessor = inputController
@@ -95,10 +121,29 @@ class MeteorBlitzGdxGame(
 
     override fun resize(width: Int, height: Int) {
         viewport.update(width, height, true)
+        insetsDirty = true
+        refreshSafeAreaInsetsIfDirty()
+    }
+
+    private fun refreshSafeAreaInsetsIfDirty() {
+        if (!insetsDirty) return
+        insetsDirty = false
+        safeInsets = AstroLayoutMath.pixelInsetsToWorld(
+            leftPx = rawInsetLeftPx,
+            topPx = rawInsetTopPx,
+            rightPx = rawInsetRightPx,
+            bottomPx = rawInsetBottomPx,
+            screenW = viewport.screenWidth,
+            screenH = viewport.screenHeight,
+            worldW = viewport.worldWidth,
+            worldH = viewport.worldHeight,
+        )
+        inputController.safeInsets = safeInsets
         inputController.updateLayoutBounds()
     }
 
     override fun render() {
+        refreshSafeAreaInsetsIfDirty()
         val rawDt = Gdx.graphics.deltaTime
         val reducedMotion = effectiveReducedMotion()
 
@@ -125,10 +170,25 @@ class MeteorBlitzGdxGame(
             }
         }
 
-        renderer.updateFx(rawDt.coerceIn(0f, 0.05f), engine.sim)
-
         val hud = engine.hudSnapshot()
+        val fxFrozen = splashController.isActive ||
+            hudAndModals.subScreen != OverlaySubScreen.NONE ||
+            hud.phase == GamePhase.PAUSED
+        if (!fxFrozen) {
+            renderer.updateFx(rawDt.coerceIn(0f, 0.05f), engine.sim)
+        }
         persistProgressIfChanged(hud.superBlasterHighScore, hud.classicHighScore, hud.highestSector)
+
+        var hasLargeSaucer = false
+        var hasSmallSaucer = false
+        val raiders = engine.sim.raiders
+        for (i in raiders.indices) {
+            when (raiders[i].kind) {
+                RaiderKind.LARGE_SAUCER -> hasLargeSaucer = true
+                RaiderKind.SMALL_SAUCER -> hasSmallSaucer = true
+                else -> Unit
+            }
+        }
 
         audio.updateLoopsAndMusic(
             splashActive = splashController.isActive,
@@ -136,18 +196,18 @@ class MeteorBlitzGdxGame(
             mode = hud.mode,
             bossActive = hud.bossActive,
             thrusting = engine.sim.ship.thrusting && engine.sim.ship.alive,
-            hasLargeSaucer = engine.sim.raiders.any { it.kind == RaiderKind.LARGE_SAUCER },
-            hasSmallSaucer = engine.sim.raiders.any { it.kind == RaiderKind.SMALL_SAUCER },
+            hasLargeSaucer = hasLargeSaucer,
+            hasSmallSaucer = hasSmallSaucer,
             settings = settings,
         )
 
         Gdx.gl.glClearColor(0.043f, 0.063f, 0.125f, 1f)
         Gdx.gl.glClear(GL20.GL_COLOR_BUFFER_BIT)
 
-        val (shakeX, shakeY) = renderer.computeCameraShakeOffset(reducedMotion)
+        renderer.updateCameraShake(reducedMotion = reducedMotion, frozen = fxFrozen)
         val baseCamX = ToroidalMath.WORLD_W * 0.5f
         val baseCamY = ToroidalMath.WORLD_H * 0.5f
-        viewport.camera.position.set(baseCamX + shakeX, baseCamY + shakeY, 0f)
+        viewport.camera.position.set(baseCamX + renderer.shakeOffsetX, baseCamY + renderer.shakeOffsetY, 0f)
         viewport.camera.update()
 
         renderer.renderWorld(
@@ -155,14 +215,20 @@ class MeteorBlitzGdxGame(
             batch = batch,
             shapes = shapes,
             sim = engine.sim,
-            input = inputController,
             reducedMotion = reducedMotion,
-            showControls = !splashController.isActive && hudAndModals.subScreen == OverlaySubScreen.NONE,
         )
 
-        // Draw HUD and modal cards un-shaken so text stays tack-sharp.
+        // Draw touch controls, HUD, and modal cards un-shaken so controls stay rock-steady and text stays tack-sharp.
         viewport.camera.position.set(baseCamX, baseCamY, 0f)
         viewport.camera.update()
+        val showControls = !splashController.isActive &&
+            hudAndModals.subScreen == OverlaySubScreen.NONE &&
+            (hud.phase == GamePhase.PLAYING || hud.phase == GamePhase.WARP_TUNNEL)
+        if (showControls) {
+            shapes.projectionMatrix = viewport.camera.combined
+            batch.projectionMatrix = viewport.camera.combined
+            renderer.renderTouchControls(batch, shapes, inputController, engine.sim)
+        }
         hudAndModals.render(
             viewport = viewport,
             batch = batch,
@@ -171,6 +237,7 @@ class MeteorBlitzGdxGame(
             settings = settings,
             splash = splashController,
             reducedMotion = reducedMotion,
+            safeInsets = safeInsets,
         )
 
         if (!firstFrameNotified) {
@@ -238,6 +305,7 @@ class MeteorBlitzGdxGame(
 
     override fun onLaunchMission() {
         inputController.clearAllPointers()
+        renderer.clearFx()
         engine.sim.startNewMission(engine.sim.mode)
         engine.refreshHudSnapshot()
     }
@@ -259,24 +327,28 @@ class MeteorBlitzGdxGame(
 
     override fun onRestartMission() {
         inputController.clearAllPointers()
+        renderer.clearFx()
         engine.sim.startNewMission(engine.sim.mode)
         engine.refreshHudSnapshot()
     }
 
     override fun onContinueSectorClear() {
         inputController.clearAllPointers()
+        renderer.clearFx()
         engine.sim.continueFromSectorClear()
         engine.refreshHudSnapshot()
     }
 
     override fun onContinueWarpSummary() {
         inputController.clearAllPointers()
+        renderer.clearFx()
         engine.sim.continueFromWarpSummary()
         engine.refreshHudSnapshot()
     }
 
     override fun onReturnToMenu() {
         inputController.clearAllPointers()
+        renderer.clearFx()
         engine.sim.returnToMenu()
         engine.refreshHudSnapshot()
     }

@@ -20,6 +20,9 @@ class AndroidLauncher : AndroidApplication() {
     @Volatile
     private var firstFrameRendered: Boolean = false
 
+    @Volatile
+    private var cachedSystemReducedMotion: Boolean = false
+
     override fun onCreate(savedInstanceState: Bundle?) {
         val splashScreen = installSplashScreen()
         val splashStartMs = SystemClock.uptimeMillis()
@@ -27,26 +30,65 @@ class AndroidLauncher : AndroidApplication() {
             !firstFrameRendered && (SystemClock.uptimeMillis() - splashStartMs) < SPLASH_MAX_HOLD_MS
         }
         super.onCreate(savedInstanceState)
+        cachedSystemReducedMotion = readSystemReducedMotion()
         configureEdgeToEdgeSystemBars()
         val config = AndroidApplicationConfiguration().apply {
             useAccelerometer = false
             useCompass = false
             useImmersiveMode = true
         }
-        initialize(
-            MeteorBlitzGdxGame(
-                buildInfo = readBuildInfo(),
-                onOpenRateApp = { openPlayStore() },
-                onFirstFrameRendered = { firstFrameRendered = true },
-            ),
-            config,
+        val game = MeteorBlitzGdxGame(
+            buildInfo = readBuildInfo(),
+            onOpenRateApp = { openPlayStore() },
+            onFirstFrameRendered = { firstFrameRendered = true },
         )
+        initialize(game, config)
+        installSafeAreaInsetsListener(game)
+    }
+
+    override fun onResume() {
+        super.onResume()
+        cachedSystemReducedMotion = readSystemReducedMotion()
+        window.decorView.requestApplyInsets()
     }
 
     override fun onWindowFocusChanged(hasFocus: Boolean) {
         super.onWindowFocusChanged(hasFocus)
         if (hasFocus) {
+            cachedSystemReducedMotion = readSystemReducedMotion()
             configureEdgeToEdgeSystemBars()
+            window.decorView.requestApplyInsets()
+        }
+    }
+
+    private fun installSafeAreaInsetsListener(game: MeteorBlitzGdxGame) {
+        val decorView = window.decorView
+        decorView.setOnApplyWindowInsetsListener { view, insets ->
+            dispatchSafeAreaInsets(game, insets)
+            view.onApplyWindowInsets(insets)
+        }
+        decorView.rootWindowInsets?.let { dispatchSafeAreaInsets(game, it) }
+        decorView.requestApplyInsets()
+    }
+
+    private fun dispatchSafeAreaInsets(game: MeteorBlitzGdxGame, insets: WindowInsets) {
+        if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.R) {
+            val cutout = insets.getInsets(WindowInsets.Type.displayCutout())
+            val gestures = insets.getInsets(WindowInsets.Type.mandatorySystemGestures())
+            game.updateSafeAreaInsetsPx(
+                left = cutout.left,
+                top = cutout.top,
+                right = cutout.right,
+                bottom = maxOf(cutout.bottom, gestures.bottom),
+            )
+        } else if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.P) {
+            val cutout = insets.displayCutout
+            game.updateSafeAreaInsetsPx(
+                left = cutout?.safeInsetLeft ?: 0,
+                top = cutout?.safeInsetTop ?: 0,
+                right = cutout?.safeInsetRight ?: 0,
+                bottom = cutout?.safeInsetBottom ?: 0,
+            )
         }
     }
 
@@ -118,8 +160,8 @@ class AndroidLauncher : AndroidApplication() {
         return AppBuildInfo(
             versionName = vName,
             versionCode = vCode,
-            systemReducedMotion = readSystemReducedMotion(),
-            systemReducedMotionProvider = ::readSystemReducedMotion,
+            systemReducedMotion = cachedSystemReducedMotion,
+            systemReducedMotionProvider = { cachedSystemReducedMotion },
         )
     }
 

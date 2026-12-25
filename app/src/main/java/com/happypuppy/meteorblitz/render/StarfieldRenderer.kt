@@ -119,11 +119,12 @@ class StarfieldRenderer {
         shapes.begin(ShapeRenderer.ShapeType.Line)
         // Radial perspective rails.
         val railAngles = 12
+        tmpColor.set(0.13f, 0.83f, 0.93f, 0.28f)
+        shapes.color = tmpColor
         for (k in 0 until railAngles) {
             val deg = k * (360f / railAngles)
             val rx = ToroidalMath.cosDeg(deg)
             val ry = ToroidalMath.sinDeg(deg)
-            shapes.color = Color(0.13f, 0.83f, 0.93f, 0.28f)
             shapes.line(cx + rx * 28f, cy + ry * 18f, cx + rx * maxHalfW, cy + ry * maxHalfH)
         }
 
@@ -135,11 +136,12 @@ class StarfieldRenderer {
             val rw = 38f + depth * maxHalfW * 1.95f
             val rh = 24f + depth * maxHalfH * 1.95f
             val alpha = (0.15f + 0.65f * depth).coerceIn(0f, 0.85f)
-            shapes.color = if (i % 2 == 0) {
-                Color(0.13f, 0.83f, 0.93f, alpha)
+            if (i % 2 == 0) {
+                tmpColor.set(0.13f, 0.83f, 0.93f, alpha)
             } else {
-                Color(0.22f, 0.52f, 0.96f, alpha * 0.8f)
+                tmpColor.set(0.22f, 0.52f, 0.96f, alpha * 0.8f)
             }
+            shapes.color = tmpColor
             shapes.rect(cx - rw * 0.5f, cy - rh * 0.5f, rw, rh)
         }
         shapes.end()

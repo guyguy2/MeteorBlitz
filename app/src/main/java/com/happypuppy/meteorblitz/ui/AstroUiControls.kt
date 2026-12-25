@@ -63,55 +63,56 @@ data class AstroUiControlSpec(
 object AstroUiControls {
     const val WORLD_W: Float = 960f
     const val WORLD_H: Float = 540f
-    const val MIN_TOUCH: Float = 48f
+    // 64u guarantees >= 48.8dp physical touch targets on Pixel_10 (411.4dp height / 540u).
+    const val MIN_TOUCH: Float = 64f
     const val MIN_GAP: Float = 8f
     const val ICON_LABEL_GAP: Float = 7f
     const val SETTINGS_ICON_OFFSET_X: Float = 22f
     const val SETTINGS_LABEL_OFFSET_X: Float = 42f
     const val SETTINGS_VALUE_RIGHT_INSET: Float = 14f
-    const val MODAL_CLOSE_SIZE: Float = 48f
-    const val MODAL_CLOSE_INSET: Float = 12f
+    const val MODAL_CLOSE_SIZE: Float = 64f
+    const val MODAL_CLOSE_INSET: Float = 10f
     const val SETTINGS_CARD_W: Float = 740f
-    const val SETTINGS_CARD_H: Float = 408f
+    const val SETTINGS_CARD_H: Float = 460f
     const val SETTINGS_COL_W: Float = 334f
 
     val allControls: List<AstroUiControlSpec> = listOf(
-        // Top HUD
-        AstroUiControlSpec("hud_pause", "Pause game", ControlTier.ICON_ONLY, AstroIconGlyph.PAUSE, 894f, 488f, 52f, 48f, "hud"),
+        // Top HUD (visual 64x48 inside 56u HUD bar, expanded 64x64 touch target y=476..540)
+        AstroUiControlSpec("hud_pause", "Pause game", ControlTier.ICON_ONLY, AstroIconGlyph.PAUSE, 882f, 476f, 64f, 64f, "hud"),
 
         // Gameplay touch pads (classic & action buttons)
-        AstroUiControlSpec("pad_rotate_left", "Rotate ship left", ControlTier.ICON_ONLY, AstroIconGlyph.ARROW_LEFT, 24f, 36f, 68f, 62f, "gameplay"),
-        AstroUiControlSpec("pad_rotate_right", "Rotate ship right", ControlTier.ICON_ONLY, AstroIconGlyph.ARROW_RIGHT, 106f, 36f, 68f, 62f, "gameplay"),
-        AstroUiControlSpec("pad_thrust", "Thrust forward", ControlTier.ICON_ONLY, AstroIconGlyph.THRUSTER, 718f, 34f, 68f, 68f, "gameplay"),
+        AstroUiControlSpec("pad_rotate_left", "Rotate ship left", ControlTier.ICON_ONLY, AstroIconGlyph.ARROW_LEFT, 24f, 36f, 68f, 64f, "gameplay"),
+        AstroUiControlSpec("pad_rotate_right", "Rotate ship right", ControlTier.ICON_ONLY, AstroIconGlyph.ARROW_RIGHT, 106f, 36f, 68f, 64f, "gameplay"),
+        AstroUiControlSpec("pad_thrust", "Thrust forward", ControlTier.ICON_ONLY, AstroIconGlyph.THRUSTER, 692f, 34f, 68f, 68f, "gameplay"),
         AstroUiControlSpec("pad_shield", "Activate shield", ControlTier.ICON_ONLY, AstroIconGlyph.SHIELD_CREST, 776f, 34f, 64f, 64f, "gameplay_super"),
         AstroUiControlSpec("pad_fire", "Fire weapon", ControlTier.ICON_ONLY, AstroIconGlyph.FIRE_RETICLE, 856f, 32f, 80f, 80f, "gameplay"),
-        AstroUiControlSpec("pad_nova", "Detonate Nova EMP", ControlTier.ICON_AND_LABEL, AstroIconGlyph.NOVA_STARBURST, 860f, 128f, 56f, 56f, "gameplay"),
+        AstroUiControlSpec("pad_nova", "Detonate Nova EMP", ControlTier.ICON_AND_LABEL, AstroIconGlyph.NOVA_STARBURST, 856f, 128f, 64f, 64f, "gameplay"),
 
-        // Ready / Title modal (card 520x408 centered at 480, 248 -> x=220, y=44)
-        AstroUiControlSpec("ready_how_to_play", "How to play", ControlTier.ICON_AND_LABEL, AstroIconGlyph.HELP, 244f, 66f, 226f, 48f, "ready"),
-        AstroUiControlSpec("ready_settings", "Open settings", ControlTier.ICON_AND_LABEL, AstroIconGlyph.GEAR, 490f, 66f, 226f, 48f, "ready"),
+        // Ready / Title modal (card 520x436 centered at 480, 248 -> x=220, y=30)
+        AstroUiControlSpec("ready_how_to_play", "How to play", ControlTier.ICON_AND_LABEL, AstroIconGlyph.HELP, 244f, 50f, 226f, 64f, "ready"),
+        AstroUiControlSpec("ready_settings", "Open settings", ControlTier.ICON_AND_LABEL, AstroIconGlyph.GEAR, 490f, 50f, 226f, 64f, "ready"),
 
-        // Pause modal (card 420x310 centered at 480, 252 -> x=270, y=97)
-        AstroUiControlSpec("pause_restart", "Restart mission", ControlTier.ICON_AND_LABEL, AstroIconGlyph.RESTART, 294f, 185f, 180f, 48f, "pause"),
-        AstroUiControlSpec("pause_settings", "Open settings", ControlTier.ICON_AND_LABEL, AstroIconGlyph.GEAR, 486f, 185f, 180f, 48f, "pause"),
-        AstroUiControlSpec("pause_main_menu", "Return to main menu", ControlTier.ICON_AND_LABEL, AstroIconGlyph.HOME, 294f, 121f, 372f, 48f, "pause"),
+        // Pause modal (card 440x360 centered at 480, 246 -> x=260, y=66)
+        AstroUiControlSpec("pause_restart", "Restart mission", ControlTier.ICON_AND_LABEL, AstroIconGlyph.RESTART, 284f, 164f, 188f, 64f, "pause"),
+        AstroUiControlSpec("pause_settings", "Open settings", ControlTier.ICON_AND_LABEL, AstroIconGlyph.GEAR, 488f, 164f, 188f, 64f, "pause"),
+        AstroUiControlSpec("pause_main_menu", "Return to main menu", ControlTier.ICON_AND_LABEL, AstroIconGlyph.HOME, 284f, 88f, 392f, 64f, "pause"),
 
-        // Game Over modal (card 420x290 centered at 480, 252 -> x=270, y=107)
-        AstroUiControlSpec("game_over_main_menu", "Return to main menu", ControlTier.ICON_AND_LABEL, AstroIconGlyph.HOME, 298f, 133f, 364f, 48f, "game_over"),
+        // Game Over modal (card 440x328 centered at 480, 246 -> x=260, y=82)
+        AstroUiControlSpec("game_over_main_menu", "Return to main menu", ControlTier.ICON_AND_LABEL, AstroIconGlyph.HOME, 288f, 104f, 384f, 64f, "game_over"),
 
-        // Settings modal (card 740x408 centered at 480, 252 -> x=110, y=48)
-        AstroUiControlSpec("settings_close_x", "Close settings", ControlTier.ICON_ONLY, AstroIconGlyph.CLOSE, 790f, 396f, 48f, 48f, "settings"),
-        AstroUiControlSpec("settings_sound", "Toggle sound effects", ControlTier.ICON_AND_LABEL, AstroIconGlyph.SPEAKER, 134f, 320f, 334f, 48f, "settings"),
-        AstroUiControlSpec("settings_audio", "Cycle music audio mode", ControlTier.ICON_AND_LABEL, AstroIconGlyph.MUSIC, 134f, 260f, 334f, 48f, "settings"),
-        AstroUiControlSpec("settings_haptics", "Toggle haptic feedback", ControlTier.ICON_AND_LABEL, AstroIconGlyph.HAPTICS, 134f, 200f, 334f, 48f, "settings"),
-        AstroUiControlSpec("settings_motion", "Toggle reduced motion", ControlTier.ICON_AND_LABEL, AstroIconGlyph.MOTION, 492f, 200f, 334f, 48f, "settings"),
-        AstroUiControlSpec("settings_about", "About Meteor Blasters", ControlTier.ICON_AND_LABEL, AstroIconGlyph.INFO, 492f, 132f, 334f, 48f, "settings"),
+        // Settings modal (card 740x460 centered at 480, 248 -> x=110, y=18)
+        AstroUiControlSpec("settings_close_x", "Close settings", ControlTier.ICON_ONLY, AstroIconGlyph.CLOSE, 776f, 404f, 64f, 64f, "settings"),
+        AstroUiControlSpec("settings_sound", "Toggle sound effects", ControlTier.ICON_AND_LABEL, AstroIconGlyph.SPEAKER, 134f, 326f, 334f, 64f, "settings"),
+        AstroUiControlSpec("settings_audio", "Cycle music audio mode", ControlTier.ICON_AND_LABEL, AstroIconGlyph.MUSIC, 134f, 254f, 334f, 64f, "settings"),
+        AstroUiControlSpec("settings_haptics", "Toggle haptic feedback", ControlTier.ICON_AND_LABEL, AstroIconGlyph.HAPTICS, 134f, 182f, 334f, 64f, "settings"),
+        AstroUiControlSpec("settings_motion", "Toggle reduced motion", ControlTier.ICON_AND_LABEL, AstroIconGlyph.MOTION, 492f, 182f, 334f, 64f, "settings"),
+        AstroUiControlSpec("settings_about", "About Meteor Blasters", ControlTier.ICON_AND_LABEL, AstroIconGlyph.INFO, 492f, 110f, 334f, 64f, "settings"),
 
-        // How To Play modal (card 680x360 centered at 480, 252 -> x=140, y=72)
-        AstroUiControlSpec("how_to_play_close_x", "Close how to play", ControlTier.ICON_ONLY, AstroIconGlyph.CLOSE, 760f, 372f, 48f, 48f, "how_to_play"),
+        // How To Play modal (card 680x388 centered at 480, 246 -> x=140, y=52)
+        AstroUiControlSpec("how_to_play_close_x", "Close how to play", ControlTier.ICON_ONLY, AstroIconGlyph.CLOSE, 746f, 366f, 64f, 64f, "how_to_play"),
 
-        // About modal (card 480x356 centered at 480, 252 -> x=240, y=74)
-        AstroUiControlSpec("about_close_x", "Close about dialog", ControlTier.ICON_ONLY, AstroIconGlyph.CLOSE, 660f, 370f, 48f, 48f, "about"),
+        // About modal (card 480x386 centered at 480, 245 -> x=240, y=52)
+        AstroUiControlSpec("about_close_x", "Close about dialog", ControlTier.ICON_ONLY, AstroIconGlyph.CLOSE, 646f, 364f, 64f, 64f, "about"),
     )
 
     fun controlsInGroup(group: String): List<AstroUiControlSpec> =

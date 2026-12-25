@@ -1,5 +1,6 @@
 package com.happypuppy.meteorblitz.sim
 
+import com.happypuppy.meteorblitz.ui.AppBuildInfo
 import com.happypuppy.meteorblitz.ui.StartupSplashController
 import org.junit.Assert.assertEquals
 import org.junit.Assert.assertFalse
@@ -61,6 +62,20 @@ class SaveCodecAndContrastTest {
         reduced.step(0.10f, reducedMotion = true)
         assertEquals(1f, reduced.contentAlpha, 0.001f)
         assertEquals(1f, reduced.contentScale, 0.001f)
+    }
+
+    @Test
+    fun appBuildInfoReducedMotionProviderReadsCachedFlagWithoutLivePolling() {
+        var cachedFlag = false
+        val info = AppBuildInfo(
+            versionName = "1.0.2",
+            versionCode = 3L,
+            systemReducedMotion = false,
+            systemReducedMotionProvider = { cachedFlag },
+        )
+        assertFalse(info.systemReducedMotionProvider())
+        cachedFlag = true
+        assertTrue(info.systemReducedMotionProvider())
     }
 
     @Test

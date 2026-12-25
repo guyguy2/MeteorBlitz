@@ -238,4 +238,52 @@ class WeaponsShieldHyperspaceTest {
         assertTrue(engine.sim.drops.isEmpty())
         assertTrue(events.any { it is SimEvent.ShieldBounce })
     }
+
+    @Test
+    fun classicHyperspaceOverloadOnLastLifeAbortsTickBeforePostDeathScoring() {
+        // Find a deterministic seed where the very next SplitMix64 hyperspace reentry overloads.
+        var overloadSeed = -1L
+        for (candidate in 1L..500L) {
+            val probe = SplitMix64(candidate)
+            // Start mission consumes some RNG; mirror by testing on a fresh engine.
+            val probeEngine = AstroEngine(candidate)
+            probeEngine.sim.startNewMission(GameMode.CLASSIC_1979)
+            probeEngine.sim.lives = 1
+            probeEngine.sim.asteroids.clear()
+            probeEngine.sim.ship.hyperspaceVanishTimer = 0.005f
+            probeEngine.stepSingleTick(InputState())
+            if (probeEngine.sim.phase == GamePhase.GAME_OVER) {
+                overloadSeed = candidate
+                break
+            }
+        }
+        assertTrue("Should find a deterministic hyperspace overload seed", overloadSeed > 0L)
+
+        val engine = AstroEngine(overloadSeed)
+        engine.sim.startNewMission(GameMode.CLASSIC_1979)
+        engine.sim.lives = 1
+        engine.sim.score = 9_950
+        engine.sim.nextExtraLifeScore = 10_000
+        engine.sim.asteroids.clear()
+        // Place a rock and player projectile already overlapping so scoring would fire if tick didn't abort.
+        engine.sim.asteroids.add(
+            AsteroidEntity(
+                id = 5001, x = 200f, y = 200f, vx = 0f, vy = 0f, angleDeg = 0f, spinDegPerSec = 0f,
+                size = RockSize.SMALL, material = RockMaterial.BASALT, hp = 1, maxHp = 1, radius = 14f,
+            ),
+        )
+        engine.sim.projectiles.add(
+            ProjectileEntity(
+                id = 5002, x = 200f, y = 200f, vx = 0f, vy = 0f, angleDeg = 0f,
+                ttl = 0.5f, fromPlayer = true, damage = 1, piercing = false, isPlasma = false,
+            ),
+        )
+        engine.sim.ship.hyperspaceVanishTimer = 0.005f
+
+        engine.stepSingleTick(InputState())
+
+        assertEquals(GamePhase.GAME_OVER, engine.sim.phase)
+        assertEquals("Post-death scoring must not grant an extra life", 0, engine.sim.lives)
+        assertEquals("Post-death projectile collisions must not add score", 9_950, engine.sim.score)
+    }
 }
