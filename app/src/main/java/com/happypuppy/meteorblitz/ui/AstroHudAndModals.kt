@@ -805,6 +805,22 @@ class AstroHudAndModals(
             muted = !settings.hapticsEnabled,
             scale = 0.80f,
         )
+        AstroUiIcons.drawGamepadIcon(
+            shapes = shapes,
+            cx = setControlHit.x + iconOx,
+            cy = setControlHit.y + setControlHit.h * 0.5f,
+            color = GameUiPalette.ACCENT_PRIMARY,
+            bgCutout = bgCut,
+            scale = 0.82f,
+        )
+        AstroUiIcons.drawRapidBoltIcon(
+            shapes = shapes,
+            cx = setAutoFireHit.x + iconOx,
+            cy = setAutoFireHit.y + setAutoFireHit.h * 0.5f,
+            color = if (settings.autoFireEnabled) GameUiPalette.ACCENT_PRIMARY else GameUiPalette.TEXT_SECONDARY,
+            secondaryColor = if (settings.autoFireEnabled) GameUiPalette.ACCENT_WARN else GameUiPalette.BORDER_SUBTLE,
+            scale = 0.80f,
+        )
         AstroUiIcons.drawMotionIcon(
             shapes = shapes,
             cx = setReducedMotionHit.x + iconOx,
@@ -838,8 +854,8 @@ class AstroHudAndModals(
         drawSettingRow(batch, setHapticsHit, "HAPTICS", if (settings.hapticsEnabled) "ON" else "OFF", settings.hapticsEnabled, hasLeadingIcon = true)
 
         val ctrlLabel = if (settings.controlScheme == ControlScheme.TWIN_THRUST) "TWIN-THRUST" else "CLASSIC PADS"
-        drawSettingRow(batch, setControlHit, "SCHEME", ctrlLabel, true, hasLeadingIcon = false)
-        drawSettingRow(batch, setAutoFireHit, "AUTO-FIRE", if (settings.autoFireEnabled) "ON" else "OFF", settings.autoFireEnabled, hasLeadingIcon = false)
+        drawSettingRow(batch, setControlHit, "SCHEME", ctrlLabel, true, hasLeadingIcon = true)
+        drawSettingRow(batch, setAutoFireHit, "AUTO-FIRE", if (settings.autoFireEnabled) "ON" else "OFF", settings.autoFireEnabled, hasLeadingIcon = true)
         drawSettingRow(batch, setReducedMotionHit, "REDUCED MOTION", if (settings.reducedMotion) "ON" else "OFF", settings.reducedMotion, hasLeadingIcon = true)
 
         GameUiPrimitives.drawCenteredText(batch, font, layout, "RESET HIGH SCORES", setResetScoresHit.x + setResetScoresHit.w * 0.5f, setResetScoresHit.y + setResetScoresHit.h * 0.5f, 0.56f, GameUiPalette.ACCENT_DANGER)

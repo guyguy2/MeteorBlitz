@@ -25,6 +25,21 @@ object AstroUiIcons {
     private val BURST_COS = FloatArray(16) { i -> cos((90.0 + i * 22.5) * PI / 180.0).toFloat() }
     private val BURST_SIN = FloatArray(16) { i -> sin((90.0 + i * 22.5) * PI / 180.0).toFloat() }
 
+    // Precomputed Hyperspace portal opposing arc unit vectors (zero-trig in render())
+    private const val PORTAL_ARC_SEGMENTS = 12
+    private val PORTAL_TOP_COS = FloatArray(PORTAL_ARC_SEGMENTS + 1) { i ->
+        cos((38.0 + (104.0 * i) / PORTAL_ARC_SEGMENTS) * PI / 180.0).toFloat()
+    }
+    private val PORTAL_TOP_SIN = FloatArray(PORTAL_ARC_SEGMENTS + 1) { i ->
+        sin((38.0 + (104.0 * i) / PORTAL_ARC_SEGMENTS) * PI / 180.0).toFloat()
+    }
+    private val PORTAL_BOT_COS = FloatArray(PORTAL_ARC_SEGMENTS + 1) { i ->
+        cos((218.0 + (104.0 * i) / PORTAL_ARC_SEGMENTS) * PI / 180.0).toFloat()
+    }
+    private val PORTAL_BOT_SIN = FloatArray(PORTAL_ARC_SEGMENTS + 1) { i ->
+        sin((218.0 + (104.0 * i) / PORTAL_ARC_SEGMENTS) * PI / 180.0).toFloat()
+    }
+
     fun drawLeftArrowIcon(shapes: ShapeRenderer, cx: Float, cy: Float, color: Color, scale: Float = 1f) {
         shapes.color = color
         // Bold left chevron arrow with solid tail
@@ -106,6 +121,116 @@ object AstroUiIcons {
         }
         shapes.color = coreColor
         shapes.circle(cx, cy, 4.0f * scale, 12)
+    }
+
+    /**
+     * Hyperspace warp portal glyph: opposing vortex portal arcs pierced by a jump streak arrow.
+     * Precomputed tables keep render() strictly allocation-free and trig-free.
+     */
+    fun drawHyperspaceIcon(
+        shapes: ShapeRenderer,
+        cx: Float,
+        cy: Float,
+        outerColor: Color,
+        coreColor: Color,
+        scale: Float = 1f,
+    ) {
+        val rIn = 11.2f * scale
+        val rOut = 14.0f * scale
+        shapes.color = coreColor
+        drawPrecomputedArc(shapes, cx, cy, rIn, rOut, PORTAL_TOP_COS, PORTAL_TOP_SIN)
+        drawPrecomputedArc(shapes, cx, cy, rIn, rOut, PORTAL_BOT_COS, PORTAL_BOT_SIN)
+
+        // Rounded portal arc caps
+        val capR = (rOut - rIn) * 0.5f
+        val rMid = (rIn + rOut) * 0.5f
+        shapes.circle(cx + PORTAL_TOP_COS[0] * rMid, cy + PORTAL_TOP_SIN[0] * rMid, capR, 8)
+        shapes.circle(cx + PORTAL_TOP_COS[PORTAL_ARC_SEGMENTS] * rMid, cy + PORTAL_TOP_SIN[PORTAL_ARC_SEGMENTS] * rMid, capR, 8)
+        shapes.circle(cx + PORTAL_BOT_COS[0] * rMid, cy + PORTAL_BOT_SIN[0] * rMid, capR, 8)
+        shapes.circle(cx + PORTAL_BOT_COS[PORTAL_ARC_SEGMENTS] * rMid, cy + PORTAL_BOT_SIN[PORTAL_ARC_SEGMENTS] * rMid, capR, 8)
+
+        // Speed streaks flanking central jump shaft
+        shapes.color = coreColor
+        drawThickLine(shapes, cx - 10.6f * scale, cy + 4.4f * scale, cx - 1.2f * scale, cy + 4.4f * scale, 2.0f * scale)
+        shapes.circle(cx - 10.6f * scale, cy + 4.4f * scale, 1.0f * scale, 6)
+        shapes.circle(cx - 1.2f * scale, cy + 4.4f * scale, 1.0f * scale, 6)
+        drawThickLine(shapes, cx - 8.6f * scale, cy - 4.4f * scale, cx - 1.6f * scale, cy - 4.4f * scale, 2.0f * scale)
+        shapes.circle(cx - 8.6f * scale, cy - 4.4f * scale, 1.0f * scale, 6)
+        shapes.circle(cx - 1.6f * scale, cy - 4.4f * scale, 1.0f * scale, 6)
+
+        // Primary warp jump arrow shooting through the portal
+        shapes.color = outerColor
+        drawThickLine(shapes, cx - 12.6f * scale, cy, cx + 4.4f * scale, cy, 2.9f * scale)
+        shapes.circle(cx - 12.6f * scale, cy, 1.45f * scale, 8)
+        shapes.triangle(
+            cx + 12.8f * scale, cy,
+            cx + 2.8f * scale, cy + 6.8f * scale,
+            cx + 2.8f * scale, cy - 6.8f * scale,
+        )
+    }
+
+    /**
+     * Minimalist gamepad icon for control-scheme settings row.
+     */
+    fun drawGamepadIcon(
+        shapes: ShapeRenderer,
+        cx: Float,
+        cy: Float,
+        color: Color,
+        bgCutout: Color,
+        scale: Float = 1f,
+    ) {
+        GameUiPrimitives.drawRoundedRectFilled(
+            shapes,
+            cx - 10.6f * scale,
+            cy - 6.0f * scale,
+            21.2f * scale,
+            12.0f * scale,
+            4.2f * scale,
+            color,
+        )
+        // Lower grip lobes
+        shapes.color = color
+        shapes.circle(cx - 7.4f * scale, cy - 4.6f * scale, 3.8f * scale, 12)
+        shapes.circle(cx + 7.4f * scale, cy - 4.6f * scale, 3.8f * scale, 12)
+        // D-pad cutout on left
+        shapes.color = bgCutout
+        shapes.rect(cx - 7.8f * scale, cy - 1.0f * scale, 6.4f * scale, 2.2f * scale)
+        shapes.rect(cx - 5.7f * scale, cy - 3.1f * scale, 2.2f * scale, 6.4f * scale)
+        // Two action button cutouts on right
+        shapes.circle(cx + 4.0f * scale, cy - 1.2f * scale, 1.55f * scale, 8)
+        shapes.circle(cx + 7.2f * scale, cy + 1.4f * scale, 1.55f * scale, 8)
+    }
+
+    /**
+     * Rapid-fire lightning bolt icon with speed ticks for auto-fire settings row.
+     */
+    fun drawRapidBoltIcon(
+        shapes: ShapeRenderer,
+        cx: Float,
+        cy: Float,
+        color: Color,
+        secondaryColor: Color,
+        scale: Float = 1f,
+    ) {
+        shapes.color = secondaryColor
+        shapes.rect(cx - 10.4f * scale, cy + 2.8f * scale, 5.4f * scale, 1.9f * scale)
+        shapes.rect(cx - 9.0f * scale, cy - 1.2f * scale, 4.6f * scale, 1.9f * scale)
+        shapes.rect(cx - 10.4f * scale, cy - 5.2f * scale, 5.0f * scale, 1.9f * scale)
+
+        shapes.color = color
+        // Upper lightning wedge
+        shapes.triangle(
+            cx + 4.8f * scale, cy + 9.2f * scale,
+            cx - 3.2f * scale, cy - 0.6f * scale,
+            cx + 2.2f * scale, cy - 0.6f * scale,
+        )
+        // Lower lightning wedge
+        shapes.triangle(
+            cx - 1.2f * scale, cy + 0.8f * scale,
+            cx + 6.4f * scale, cy + 0.8f * scale,
+            cx - 2.2f * scale, cy - 9.4f * scale,
+        )
     }
 
     fun drawCloseIcon(shapes: ShapeRenderer, cx: Float, cy: Float, color: Color, scale: Float = 1f) {
@@ -321,6 +446,30 @@ object AstroUiIcons {
         } else {
             shapes.rect(cx - 9.2f * scale, cy - 1.0f * scale, 5.8f * scale, 2.0f * scale)
             drawThickLine(shapes, cx - 8.8f * scale, cy - 7.8f * scale, cx + 8.8f * scale, cy + 7.8f * scale, 2.2f * scale)
+        }
+    }
+
+    private fun drawPrecomputedArc(
+        shapes: ShapeRenderer,
+        cx: Float,
+        cy: Float,
+        rIn: Float,
+        rOut: Float,
+        cosTable: FloatArray,
+        sinTable: FloatArray,
+    ) {
+        for (i in 0 until cosTable.size - 1) {
+            val c0 = cosTable[i]
+            val s0 = sinTable[i]
+            val c1 = cosTable[i + 1]
+            val s1 = sinTable[i + 1]
+            drawQuad(
+                shapes,
+                cx + c0 * rIn, cy + s0 * rIn,
+                cx + c0 * rOut, cy + s0 * rOut,
+                cx + c1 * rOut, cy + s1 * rOut,
+                cx + c1 * rIn, cy + s1 * rIn,
+            )
         }
     }
 

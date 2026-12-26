@@ -48,6 +48,29 @@ class UiIconControlsTest {
                 }
             }
         }
+
+        // Verify mode-specific utility buttons clear all shared gameplay pads.
+        val sharedGameplay = AstroUiControls.controlsInGroup("gameplay")
+        for (modeGroup in listOf("gameplay_super", "gameplay_classic")) {
+            val modeItems = AstroUiControls.controlsInGroup(modeGroup)
+            assertTrue("$modeGroup must register at least one control", modeItems.isNotEmpty())
+            for (a in modeItems) {
+                for (b in sharedGameplay) {
+                    assertFalse("$modeGroup: ${a.id} overlaps ${b.id}", a.overlaps(b))
+                    val gap = a.minGapTo(b)
+                    assertTrue(
+                        "$modeGroup: gap between ${a.id} and ${b.id} is $gap < ${AstroUiControls.MIN_GAP}",
+                        gap >= AstroUiControls.MIN_GAP,
+                    )
+                }
+            }
+        }
+
+        val byId = AstroUiControls.allControls.associateBy { it.id }
+        assertEquals(ControlTier.ICON_ONLY, byId.getValue("pad_hyperspace").tier)
+        assertEquals(ControlTier.ICON_ONLY, byId.getValue("pad_nova").tier)
+        assertEquals(ControlTier.ICON_AND_LABEL, byId.getValue("settings_control").tier)
+        assertEquals(ControlTier.ICON_AND_LABEL, byId.getValue("settings_autofire").tier)
     }
 
     @Test
@@ -67,12 +90,15 @@ class UiIconControlsTest {
         assertTrue("Classic right pad must use AstroUiIcons.drawRightArrowIcon", rendererSource.contains("AstroUiIcons.drawRightArrowIcon("))
         assertTrue("Classic thrust pad must use AstroUiIcons.drawThrusterIcon", rendererSource.contains("AstroUiIcons.drawThrusterIcon("))
         assertTrue("Nova button must use AstroUiIcons.drawNovaStarburstIcon", rendererSource.contains("AstroUiIcons.drawNovaStarburstIcon("))
+        assertTrue("Hyperspace button must use AstroUiIcons.drawHyperspaceIcon", rendererSource.contains("AstroUiIcons.drawHyperspaceIcon("))
 
         val hudSource = File(uiDir, "AstroHudAndModals.kt").readText()
         assertTrue("Must draw close X icon on modals", hudSource.contains("AstroUiIcons.drawCloseIcon("))
         assertTrue("Must draw speaker icon on Settings", hudSource.contains("AstroUiIcons.drawSpeakerIcon("))
         assertTrue("Must draw music icon on Settings", hudSource.contains("AstroUiIcons.drawMusicNoteIcon("))
         assertTrue("Must draw haptics icon on Settings", hudSource.contains("AstroUiIcons.drawHapticsIcon("))
+        assertTrue("Must draw gamepad icon on Settings", hudSource.contains("AstroUiIcons.drawGamepadIcon("))
+        assertTrue("Must draw rapid bolt icon on Settings", hudSource.contains("AstroUiIcons.drawRapidBoltIcon("))
         assertTrue("Must draw motion icon on Settings", hudSource.contains("AstroUiIcons.drawMotionIcon("))
         assertTrue("Must draw info icon on Settings About", hudSource.contains("AstroUiIcons.drawInfoIcon("))
         assertTrue("Must draw help icon on Title How To Play", hudSource.contains("AstroUiIcons.drawHelpIcon("))

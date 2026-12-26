@@ -93,11 +93,28 @@ class FontFitAndLayoutGuardTest {
             warpTitleW <= warpSummaryCardW - 48f,
         )
 
-        // NOVA button text must fit inside circular button chord width.
-        val novaScaleMatch = Regex(""""NOVA",\s*input\.novaBtn\.cx,\s*input\.novaBtn\.cy[^,]*,\s*([0-9.]+)f""").find(rendererSource)
-        val novaScale = novaScaleMatch?.groupValues?.get(1)?.toFloat() ?: 0.58f
-        val novaW = measureText(advances, "NOVA", novaScale)
-        assertTrue("NOVA label = ${novaW}u must fit cleanly inside button (< 50u)", novaW <= 50f)
+        // Nova charge count badge digit must fit cleanly inside inner badge circle (diameter = 18.4u).
+        val badgeScaleMatch = Regex("""cachedNovaCountText,\s*novaBadgeX,\s*novaBadgeY,\s*([0-9.]+)f""").find(rendererSource)
+        val badgeScale = badgeScaleMatch?.groupValues?.get(1)?.toFloat() ?: 0.44f
+        for (digit in listOf("1", "2", "3", "9")) {
+            val digitW = measureText(advances, digit, badgeScale)
+            assertTrue("Nova badge digit '$digit' = ${digitW}u must fit cleanly inside badge (<= 14u)", digitW <= 14f)
+        }
+
+        // Settings rows with leading icons must keep label + value comfortably separated inside column width.
+        val settingsAvailW = AstroUiControls.SETTINGS_COL_W - AstroUiControls.SETTINGS_LABEL_OFFSET_X - AstroUiControls.SETTINGS_VALUE_RIGHT_INSET
+        val settingsPairs = listOf(
+            "SCHEME" to "TWIN-THRUST",
+            "SCHEME" to "CLASSIC PADS",
+            "AUTO-FIRE" to "OFF",
+        )
+        for ((lbl, value) in settingsPairs) {
+            val combined = measureText(advances, lbl, 0.50f) + measureText(advances, value, 0.50f)
+            assertTrue(
+                "Settings row '$lbl / $value' width ${combined}u exceeds available width ${settingsAvailW}u",
+                combined + 16f <= settingsAvailW,
+            )
+        }
     }
 
     @Test

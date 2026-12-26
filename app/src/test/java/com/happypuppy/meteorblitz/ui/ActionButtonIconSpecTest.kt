@@ -19,13 +19,13 @@ import kotlin.math.pow
 class ActionButtonIconSpecTest {
 
     @Test
-    fun fireAndShieldReplaceTextWhilePreservingClassicHypLabel() {
+    fun fireShieldAndHyperspaceAllUseIconsWithoutTextLabels() {
         assertNull(ActionButtonIconSpec.fireTextLabel())
         assertEquals(UtilityButtonGlyph.SHIELD_ICON, ActionButtonIconSpec.utilityGlyphFor(GameMode.SUPER_BLASTER))
         assertNull(ActionButtonIconSpec.utilityTextLabelFor(GameMode.SUPER_BLASTER))
 
-        assertEquals(UtilityButtonGlyph.HYPERSPACE_TEXT, ActionButtonIconSpec.utilityGlyphFor(GameMode.CLASSIC_1979))
-        assertEquals("HYP", ActionButtonIconSpec.utilityTextLabelFor(GameMode.CLASSIC_1979))
+        assertEquals(UtilityButtonGlyph.HYPERSPACE_ICON, ActionButtonIconSpec.utilityGlyphFor(GameMode.CLASSIC_1979))
+        assertNull(ActionButtonIconSpec.utilityTextLabelFor(GameMode.CLASSIC_1979))
     }
 
     @Test
@@ -133,6 +133,20 @@ class ActionButtonIconSpecTest {
         assertEquals(0f, ActionButtonIconSpec.shieldEnergyFraction(-10f), 0.001f)
         assertEquals(0.42f, ActionButtonIconSpec.shieldEnergyFraction(42f), 0.001f)
         assertEquals(1f, ActionButtonIconSpec.shieldEnergyFraction(150f), 0.001f)
+
+        val hypReady1 = ActionButtonIconSpec.resolveHyperspaceVisual(0f)
+        val hypReady2 = ActionButtonIconSpec.resolveHyperspaceVisual(-0.2f)
+        val hypRecharging = ActionButtonIconSpec.resolveHyperspaceVisual(0.75f)
+        assertSame("Hyperspace ready visual must be pre-allocated", hypReady1, hypReady2)
+        assertEquals(HyperspaceButtonState.READY, hypReady1.state)
+        assertEquals(HyperspaceButtonState.RECHARGING, hypRecharging.state)
+        assertTrue("Ready hyperspace fill alpha should exceed recharging fill", hypReady1.fill.a > hypRecharging.fill.a)
+        assertTrue("Ready hyperspace icon should be brighter than recharging icon", hypReady1.iconOuter.a > hypRecharging.iconOuter.a)
+        assertNotEquals("Recharging arc color must differ from ready arc color", hypReady1.rimArc, hypRecharging.rimArc)
+        assertEquals(1f, ActionButtonIconSpec.hyperspaceReadyFraction(0f), 0.001f)
+        assertEquals(0.5f, ActionButtonIconSpec.hyperspaceReadyFraction(ActionButtonIconSpec.HYPERSPACE_MAX_COOLDOWN * 0.5f), 0.001f)
+        assertEquals(0f, ActionButtonIconSpec.hyperspaceReadyFraction(ActionButtonIconSpec.HYPERSPACE_MAX_COOLDOWN * 2f), 0.001f)
+        assertEquals(1f, ActionButtonIconSpec.hyperspaceReadyFraction(-1f), 0.001f)
     }
 
     @Test
@@ -150,6 +164,9 @@ class ActionButtonIconSpecTest {
         assertIconContrastAtLeast(shieldIdle.iconOuter, shieldIdle.fill, canvas, 3.5, "Shield idle")
         assertIconContrastAtLeast(shieldActive.iconOuter, shieldActive.fill, canvas, 3.0, "Shield active")
         assertIconContrastAtLeast(shieldLow.iconOuter, shieldLow.fill, canvas, 3.5, "Shield low energy")
+
+        val hypReady = ActionButtonIconSpec.resolveHyperspaceVisual(0f)
+        assertIconContrastAtLeast(hypReady.iconOuter, hypReady.fill, canvas, 3.5, "Hyperspace ready")
     }
 
     @Test
@@ -166,7 +183,7 @@ class ActionButtonIconSpecTest {
     }
 
     @Test
-    fun astroRendererNoLongerDrawsFireOrShdButtonText() {
+    fun astroRendererNoLongerDrawsActionButtonTextLabels() {
         val repoRoot = findRepoRoot()
         val rendererSource = File(
             repoRoot,
@@ -174,8 +191,11 @@ class ActionButtonIconSpecTest {
         ).readText()
         assertFalse("AstroRenderer should no longer draw \"FIRE\" text label", rendererSource.contains("\"FIRE\""))
         assertFalse("AstroRenderer should no longer draw \"SHD\" text label", rendererSource.contains("\"SHD\""))
+        assertFalse("AstroRenderer should no longer draw \"HYP\" text label", rendererSource.contains("\"HYP\""))
+        assertFalse("AstroRenderer should no longer draw \"NOVA\" text label", rendererSource.contains("\"NOVA\""))
         assertTrue("AstroRenderer should invoke drawFireReticleIcon", rendererSource.contains("drawFireReticleIcon("))
         assertTrue("AstroRenderer should invoke drawShieldCrestIcon", rendererSource.contains("drawShieldCrestIcon("))
+        assertTrue("AstroRenderer should invoke drawHyperspaceIcon", rendererSource.contains("drawHyperspaceIcon("))
     }
 
     private fun assertIconContrastAtLeast(

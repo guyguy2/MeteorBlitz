@@ -16,6 +16,7 @@ enum class AstroIconGlyph {
     PAUSE,
     FIRE_RETICLE,
     SHIELD_CREST,
+    HYPERSPACE_PORTAL,
     ARROW_LEFT,
     ARROW_RIGHT,
     THRUSTER,
@@ -29,6 +30,8 @@ enum class AstroIconGlyph {
     SPEAKER,
     MUSIC,
     HAPTICS,
+    GAMEPAD,
+    RAPID_BOLT,
     MOTION,
 }
 
@@ -85,8 +88,9 @@ object AstroUiControls {
         AstroUiControlSpec("pad_rotate_right", "Rotate ship right", ControlTier.ICON_ONLY, AstroIconGlyph.ARROW_RIGHT, 106f, 36f, 68f, 64f, "gameplay"),
         AstroUiControlSpec("pad_thrust", "Thrust forward", ControlTier.ICON_ONLY, AstroIconGlyph.THRUSTER, 692f, 34f, 68f, 68f, "gameplay"),
         AstroUiControlSpec("pad_shield", "Activate shield", ControlTier.ICON_ONLY, AstroIconGlyph.SHIELD_CREST, 776f, 34f, 64f, 64f, "gameplay_super"),
+        AstroUiControlSpec("pad_hyperspace", "Activate hyperspace jump", ControlTier.ICON_ONLY, AstroIconGlyph.HYPERSPACE_PORTAL, 776f, 34f, 64f, 64f, "gameplay_classic"),
         AstroUiControlSpec("pad_fire", "Fire weapon", ControlTier.ICON_ONLY, AstroIconGlyph.FIRE_RETICLE, 856f, 32f, 80f, 80f, "gameplay"),
-        AstroUiControlSpec("pad_nova", "Detonate Nova EMP", ControlTier.ICON_AND_LABEL, AstroIconGlyph.NOVA_STARBURST, 856f, 128f, 64f, 64f, "gameplay"),
+        AstroUiControlSpec("pad_nova", "Detonate Nova EMP", ControlTier.ICON_ONLY, AstroIconGlyph.NOVA_STARBURST, 856f, 128f, 64f, 64f, "gameplay"),
 
         // Ready / Title modal (card 520x436 centered at 480, 248 -> x=220, y=30)
         AstroUiControlSpec("ready_how_to_play", "How to play", ControlTier.ICON_AND_LABEL, AstroIconGlyph.HELP, 244f, 50f, 226f, 64f, "ready"),
@@ -105,6 +109,8 @@ object AstroUiControls {
         AstroUiControlSpec("settings_sound", "Toggle sound effects", ControlTier.ICON_AND_LABEL, AstroIconGlyph.SPEAKER, 134f, 326f, 334f, 64f, "settings"),
         AstroUiControlSpec("settings_audio", "Cycle music audio mode", ControlTier.ICON_AND_LABEL, AstroIconGlyph.MUSIC, 134f, 254f, 334f, 64f, "settings"),
         AstroUiControlSpec("settings_haptics", "Toggle haptic feedback", ControlTier.ICON_AND_LABEL, AstroIconGlyph.HAPTICS, 134f, 182f, 334f, 64f, "settings"),
+        AstroUiControlSpec("settings_control", "Toggle control scheme", ControlTier.ICON_AND_LABEL, AstroIconGlyph.GAMEPAD, 492f, 326f, 334f, 64f, "settings"),
+        AstroUiControlSpec("settings_autofire", "Toggle auto-fire", ControlTier.ICON_AND_LABEL, AstroIconGlyph.RAPID_BOLT, 492f, 254f, 334f, 64f, "settings"),
         AstroUiControlSpec("settings_motion", "Toggle reduced motion", ControlTier.ICON_AND_LABEL, AstroIconGlyph.MOTION, 492f, 182f, 334f, 64f, "settings"),
         AstroUiControlSpec("settings_about", "About Meteor Blasters", ControlTier.ICON_AND_LABEL, AstroIconGlyph.INFO, 492f, 110f, 334f, 64f, "settings"),
 

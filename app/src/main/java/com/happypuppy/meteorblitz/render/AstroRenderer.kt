@@ -74,8 +74,11 @@ class AstroRenderer(
 
     private val layout = GlyphLayout()
     private val tmpColor = Color()
+    private val tmpColor2 = Color()
     private val arenaBounds = Rectangle()
     private val scissorRect = Rectangle()
+    private var cachedNovaCount = -1
+    private var cachedNovaCountText = "1"
 
     private var elapsed = 0f
     var trauma = 0f
@@ -596,20 +599,29 @@ class AstroRenderer(
         )
         drawFireReticleIcon(shapes, input.fireBtn.cx, input.fireBtn.cy, fireVisual.iconScale, fireVisual.icon, fireVisual.core)
 
-        // Utility button (Shield icon in Super Blitz, Hyperspace text in Classic 1979).
+        // Utility button (Shield icon in Super Blitz, Hyperspace portal icon with cooldown arc in Classic 1979).
         val utilGlyph = ActionButtonIconSpec.utilityGlyphFor(sim.mode)
-        if (utilGlyph == UtilityButtonGlyph.HYPERSPACE_TEXT) {
-            val ready = sim.ship.hyperspaceCooldown <= 0f
-            shapes.color = tmpColor.set(0.20f, 0.83f, 0.60f, if (ready) 0.38f else 0.16f)
+        if (utilGlyph == UtilityButtonGlyph.HYPERSPACE_ICON) {
+            val hypVisual = ActionButtonIconSpec.resolveHyperspaceVisual(sim.ship.hyperspaceCooldown)
+            val readyFraction = ActionButtonIconSpec.hyperspaceReadyFraction(sim.ship.hyperspaceCooldown)
+            val rimInner = input.utilityBtn.radius - ActionButtonIconSpec.BUTTON_RIM_THICKNESS
+            setShapeColor(shapes, hypVisual.fill)
             shapes.circle(input.utilityBtn.cx, input.utilityBtn.cy, input.utilityBtn.radius, 28)
-            shapes.color = tmpColor.set(0.20f, 0.83f, 0.60f, if (ready) 0.74f else 0.34f)
-            drawRingArc(
-                shapes,
-                input.utilityBtn.cx,
-                input.utilityBtn.cy,
-                input.utilityBtn.radius - ActionButtonIconSpec.BUTTON_RIM_THICKNESS,
-                input.utilityBtn.radius,
-                1f,
+            setShapeColor(shapes, hypVisual.rimTrack)
+            drawRingArc(shapes, input.utilityBtn.cx, input.utilityBtn.cy, rimInner, input.utilityBtn.radius, 1f)
+            if (readyFraction > 0.005f) {
+                setShapeColor(shapes, hypVisual.rimArc)
+                drawRingArc(shapes, input.utilityBtn.cx, input.utilityBtn.cy, rimInner, input.utilityBtn.radius, readyFraction)
+            }
+            tmpColor.set(hypVisual.iconOuter.r, hypVisual.iconOuter.g, hypVisual.iconOuter.b, hypVisual.iconOuter.a)
+            tmpColor2.set(hypVisual.iconInner.r, hypVisual.iconInner.g, hypVisual.iconInner.b, hypVisual.iconInner.a)
+            AstroUiIcons.drawHyperspaceIcon(
+                shapes = shapes,
+                cx = input.utilityBtn.cx,
+                cy = input.utilityBtn.cy,
+                outerColor = tmpColor,
+                coreColor = tmpColor2,
+                scale = hypVisual.iconScale,
             )
         } else {
             val shieldVisual = ActionButtonIconSpec.resolveShieldVisual(
@@ -641,8 +653,10 @@ class AstroRenderer(
             )
         }
 
-        // Nova button (only when charges > 0 in Super Blitz) with starburst EMP icon.
+        // Nova button (only when charges > 0 in Super Blitz) with centered starburst EMP icon + compact count badge.
         val showNova = sim.mode == GameMode.SUPER_BLASTER && sim.ship.novaBombs > 0
+        val novaBadgeX = input.novaBtn.cx + 20.5f
+        val novaBadgeY = input.novaBtn.cy + 20.5f
         if (showNova) {
             shapes.color = tmpColor.set(0.96f, 0.62f, 0.04f, 0.45f)
             shapes.circle(input.novaBtn.cx, input.novaBtn.cy, input.novaBtn.radius, 22)
@@ -658,26 +672,28 @@ class AstroRenderer(
             AstroUiIcons.drawNovaStarburstIcon(
                 shapes = shapes,
                 cx = input.novaBtn.cx,
-                cy = input.novaBtn.cy + 8.5f,
+                cy = input.novaBtn.cy,
                 outerColor = GameUiPalette.TEXT_PRIMARY,
                 coreColor = GameUiPalette.ACCENT_WARN,
-                scale = 0.78f,
+                scale = 1.04f,
             )
+            // Compact numeric charge count badge at top-right rim.
+            shapes.color = GameUiPalette.ACCENT_WARN
+            shapes.circle(novaBadgeX, novaBadgeY, 11.0f, 16)
+            shapes.color = GameUiPalette.BG_CANVAS
+            shapes.circle(novaBadgeX, novaBadgeY, 9.2f, 16)
         }
         shapes.end()
 
-        // Remaining text labels (HYP in Classic 1979, compact NOVA tag below starburst).
-        val utilLabel = ActionButtonIconSpec.utilityTextLabelFor(sim.mode)
-        val hasTextLabels = utilLabel != null || showNova
-        if (hasTextLabels) {
+        // Numeric charge badge for Nova EMP (zero text words on gameplay action buttons).
+        if (showNova) {
+            if (sim.ship.novaBombs != cachedNovaCount) {
+                cachedNovaCount = sim.ship.novaBombs
+                cachedNovaCountText = sim.ship.novaBombs.toString()
+            }
             batch.begin()
-            val labelColor = tmpColor.set(0.97f, 0.98f, 0.99f, 0.92f)
-            if (utilLabel != null) {
-                GameUiPrimitives.drawCenteredText(batch, font, layout, utilLabel, input.utilityBtn.cx, input.utilityBtn.cy, 0.66f, labelColor)
-            }
-            if (showNova) {
-                GameUiPrimitives.drawCenteredText(batch, font, layout, "NOVA", input.novaBtn.cx, input.novaBtn.cy - 11.0f, 0.36f, labelColor)
-            }
+            val labelColor = tmpColor.set(0.97f, 0.98f, 0.99f, 0.96f)
+            GameUiPrimitives.drawCenteredText(batch, font, layout, cachedNovaCountText, novaBadgeX, novaBadgeY, 0.44f, labelColor)
             batch.end()
         }
     }

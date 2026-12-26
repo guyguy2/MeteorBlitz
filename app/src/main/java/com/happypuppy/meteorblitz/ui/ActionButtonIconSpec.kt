@@ -1,6 +1,7 @@
 package com.happypuppy.meteorblitz.ui
 
 import com.happypuppy.meteorblitz.sim.GameMode
+import com.happypuppy.meteorblitz.sim.WeaponAndUtilitySystem
 import kotlin.math.PI
 import kotlin.math.cos
 import kotlin.math.sin
@@ -27,9 +28,14 @@ enum class ShieldButtonState {
     LOCKED_OUT,
 }
 
+enum class HyperspaceButtonState {
+    READY,
+    RECHARGING,
+}
+
 enum class UtilityButtonGlyph {
     SHIELD_ICON,
-    HYPERSPACE_TEXT,
+    HYPERSPACE_ICON,
 }
 
 data class FireButtonVisual(
@@ -54,6 +60,16 @@ data class ShieldButtonVisual(
     val showLockoutSlash: Boolean,
 )
 
+data class HyperspaceButtonVisual(
+    val state: HyperspaceButtonState,
+    val fill: RgbaColor,
+    val rimTrack: RgbaColor,
+    val rimArc: RgbaColor,
+    val iconOuter: RgbaColor,
+    val iconInner: RgbaColor,
+    val iconScale: Float,
+)
+
 /**
  * Pure-Kotlin geometry and state-styling spec for the circular Fire and Shield action buttons.
  * Zero android.* / com.badlogic.gdx.* imports so unit tests verify alignment, bounds, and contrast on JVM.
@@ -63,6 +79,7 @@ object ActionButtonIconSpec {
     const val UTILITY_BUTTON_RADIUS = 32f
     const val SHIELD_LOW_ENERGY_THRESHOLD = 30f
     const val SHIELD_MAX_ENERGY = 100f
+    const val HYPERSPACE_MAX_COOLDOWN = WeaponAndUtilitySystem.HYPERSPACE_COOLDOWN
 
     const val BUTTON_RIM_THICKNESS = 2.2f
 
@@ -195,6 +212,26 @@ object ActionButtonIconSpec {
         showLockoutSlash = true,
     )
 
+    private val HYPERSPACE_READY = HyperspaceButtonVisual(
+        state = HyperspaceButtonState.READY,
+        fill = RgbaColor(0.20f, 0.83f, 0.60f, 0.30f),
+        rimTrack = RgbaColor(0.11f, 0.22f, 0.26f, 0.55f),
+        rimArc = RgbaColor(0.20f, 0.83f, 0.60f, 0.88f),
+        iconOuter = RgbaColor(0.97f, 0.98f, 0.99f, 0.94f),
+        iconInner = RgbaColor(0.45f, 0.95f, 0.78f, 0.92f),
+        iconScale = 1.0f,
+    )
+
+    private val HYPERSPACE_RECHARGING = HyperspaceButtonVisual(
+        state = HyperspaceButtonState.RECHARGING,
+        fill = RgbaColor(0.20f, 0.83f, 0.60f, 0.16f),
+        rimTrack = RgbaColor(0.11f, 0.22f, 0.26f, 0.58f),
+        rimArc = RgbaColor(0.96f, 0.62f, 0.04f, 0.90f),
+        iconOuter = RgbaColor(0.92f, 0.96f, 0.98f, 0.66f),
+        iconInner = RgbaColor(0.20f, 0.83f, 0.60f, 0.54f),
+        iconScale = 0.94f,
+    )
+
     fun resolveFireVisual(fireHeld: Boolean): FireButtonVisual =
         if (fireHeld) FIRE_PRESSED else FIRE_IDLE
 
@@ -213,11 +250,16 @@ object ActionButtonIconSpec {
     fun shieldEnergyFraction(shieldEnergy: Float): Float =
         (shieldEnergy / SHIELD_MAX_ENERGY).coerceIn(0f, 1f)
 
-    fun utilityGlyphFor(mode: GameMode): UtilityButtonGlyph =
-        if (mode == GameMode.CLASSIC_1979) UtilityButtonGlyph.HYPERSPACE_TEXT else UtilityButtonGlyph.SHIELD_ICON
+    fun resolveHyperspaceVisual(hyperspaceCooldown: Float): HyperspaceButtonVisual =
+        if (hyperspaceCooldown <= 0f) HYPERSPACE_READY else HYPERSPACE_RECHARGING
 
-    fun utilityTextLabelFor(mode: GameMode): String? =
-        if (mode == GameMode.CLASSIC_1979) "HYP" else null
+    fun hyperspaceReadyFraction(hyperspaceCooldown: Float): Float =
+        (1f - (hyperspaceCooldown / HYPERSPACE_MAX_COOLDOWN)).coerceIn(0f, 1f)
+
+    fun utilityGlyphFor(mode: GameMode): UtilityButtonGlyph =
+        if (mode == GameMode.CLASSIC_1979) UtilityButtonGlyph.HYPERSPACE_ICON else UtilityButtonGlyph.SHIELD_ICON
+
+    fun utilityTextLabelFor(mode: GameMode): String? = null
 
     fun fireTextLabel(): String? = null
 }
