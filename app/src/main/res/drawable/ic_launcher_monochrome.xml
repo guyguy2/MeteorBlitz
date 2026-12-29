@@ -4,20 +4,20 @@
     android:height="108dp"
     android:viewportWidth="108"
     android:viewportHeight="108">
-    <!-- Cracked asteroid upper-right with crater cutouts (evenOdd) -->
+    <!-- Cracked asteroid upper-right with crater cutouts (evenOdd), optically balanced -->
     <path
         android:fillColor="#FFFFFF"
         android:fillType="evenOdd"
-        android:pathData="M51,33 L64,32 L74,40 L75,52 L66,60 L54,60 L46,51 L46,40 Z M63,40 a3.2,3.2 0 1 0 0.01,0 Z M66,51 a2.2,2.2 0 1 0 0.01,0 Z" />
-    <!-- Thick laser beam -->
+        android:pathData="M48,37 L60,36 L69,43 L70,53 L62,60 L52,60 L45,52 L45,43 Z M58,43 a3.0,3.0 0 1 0 0.01,0 Z M61,52 a2.2,2.2 0 1 0 0.01,0 Z" />
+    <!-- Thick laser bolt -->
     <path
         android:fillColor="#00000000"
         android:strokeColor="#FFFFFF"
-        android:strokeWidth="3.6"
+        android:strokeWidth="4.0"
         android:strokeLineCap="round"
-        android:pathData="M42,66 L54,54" />
-    <!-- Ship arrowhead lower-left -->
+        android:pathData="M41,67 L50,58" />
+    <!-- Bold starfighter delta silhouette lower-left -->
     <path
         android:fillColor="#FFFFFF"
-        android:pathData="M45,63 L33,69 L38,70 L39,75 Z" />
+        android:pathData="M46,62 L30,66 L35,70 L34,74 L38,73 L42,78 Z" />
 </vector>
